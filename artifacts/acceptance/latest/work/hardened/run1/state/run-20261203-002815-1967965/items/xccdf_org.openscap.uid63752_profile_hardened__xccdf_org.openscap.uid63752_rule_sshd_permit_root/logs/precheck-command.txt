@@ -1,0 +1,1 @@
+grep -Eq '^[[:space:]]*PermitRootLogin[[:space:]]+no([[:space:]]|$)' etc/oscap-safe/sshd_config

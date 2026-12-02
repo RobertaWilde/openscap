@@ -1,0 +1,1 @@
+grep -Eq '^enabled[[:space:]]*=[[:space:]]*true([[:space:]]|$)' etc/oscap-safe/extra/feature.ini

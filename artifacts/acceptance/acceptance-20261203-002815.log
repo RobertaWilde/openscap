@@ -1,0 +1,274 @@
+=== oscap-safe-remediate acceptance ===
+repo root : /home/dev/feedback/uid63752
+tool      : /home/dev/feedback/uid63752/utils/oscap-safe-remediate
+work dir  : /home/dev/feedback/uid63752/tests/remediation_safety/.work
+log       : /home/dev/feedback/uid63752/artifacts/acceptance/acceptance-20261203-002815.log
+preflight: syntax checks OK
+
+--- profile listing (compatibility with standard XCCDF profiles) ---
+xccdf_org.openscap.uid63752_profile_base	Acceptance Base Profile	2 rules
+xccdf_org.openscap.uid63752_profile_hardened	Acceptance Hardened Profile (extends base)	4 rules
+xccdf_org.openscap.uid63752_profile_resilience	Acceptance Resilience Profile (contains a failing item)	4 rules
+
+--- negative control: raw non-idempotent script, two runs ---
+naive marker counts: run1=1 run2=2
+
+=== profile base (xccdf_org.openscap.uid63752_profile_base) ===
+--- base run 1 ---
+tool exit code: 0 (expected 0)
+             title : Ensure net.ipv4.ip_forward is enabled
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FIXED]    xccdf_org.openscap.uid63752_rule_sshd_permit_root
+             title : Ensure SSH permits no root login
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+
+Summary: {"total": 2, "compliant": 0, "fixed": 2, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/result.xml
+fingerprint: 8 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/tree.fingerprint
+--- base run 2 ---
+tool exit code: 0 (expected 0)
+             title : Ensure net.ipv4.ip_forward is enabled
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+  [SKIP-OK]  xccdf_org.openscap.uid63752_rule_sshd_permit_root
+             title : Ensure SSH permits no root login
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+
+Summary: {"total": 2, "compliant": 2, "fixed": 0, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run2/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run2/result.xml
+fingerprint: 8 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run2/tree.fingerprint
+
+=== profile hardened (xccdf_org.openscap.uid63752_profile_hardened) ===
+--- hardened run 1 ---
+tool exit code: 0 (expected 0)
+             title : Ensure managed MOTD banner is present
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FIXED]    xccdf_org.openscap.uid63752_rule_feature_ini_lib
+             title : Ensure feature.ini enabled flag is true (uses safety library backup)
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+
+Summary: {"total": 4, "compliant": 0, "fixed": 4, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run1/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run1/result.xml
+fingerprint: 8 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run1/tree.fingerprint
+--- hardened run 2 ---
+tool exit code: 0 (expected 0)
+             title : Ensure managed MOTD banner is present
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+  [SKIP-OK]  xccdf_org.openscap.uid63752_rule_feature_ini_lib
+             title : Ensure feature.ini enabled flag is true (uses safety library backup)
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+
+Summary: {"total": 4, "compliant": 4, "fixed": 0, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run2/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run2/result.xml
+fingerprint: 8 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run2/tree.fingerprint
+
+=== profile resilience (xccdf_org.openscap.uid63752_profile_resilience) ===
+--- resilience run 1 ---
+tool exit code: 2 (expected 2)
+             reason: post-fix verification failed (verify rc=1 timed_out=False)
+             rollback: performed=True verified=True restored=1 paths
+  [FAIL-RB]  xccdf_org.openscap.uid63752_rule_dir_snapshot
+             title : Failing item: directory snapshot restores tree and removes created file
+             action: executed-then-rolled-back
+             reason: fix exited with code 1
+             rollback: performed=True verified=True restored=1 paths
+
+Summary: {"total": 4, "compliant": 0, "fixed": 1, "failed_rolled_back": 3, "failed": 0, "error": 0}
+RESULT: PARTIAL - one or more items failed and were rolled back and marked.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/result.xml
+fingerprint: 10 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/tree.fingerprint
+--- resilience run 2 ---
+tool exit code: 2 (expected 2)
+             reason: post-fix verification failed (verify rc=1 timed_out=False)
+             rollback: performed=True verified=True restored=1 paths
+  [FAIL-RB]  xccdf_org.openscap.uid63752_rule_dir_snapshot
+             title : Failing item: directory snapshot restores tree and removes created file
+             action: executed-then-rolled-back
+             reason: fix exited with code 1
+             rollback: performed=True verified=True restored=1 paths
+
+Summary: {"total": 4, "compliant": 1, "fixed": 0, "failed_rolled_back": 3, "failed": 0, "error": 0}
+RESULT: PARTIAL - one or more items failed and were rolled back and marked.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run2/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run2/result.xml
+fingerprint: 10 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run2/tree.fingerprint
+
+--- compatibility smoke: stock test_remediation_simple.xccdf.xml ---
+Profile: __all_rules__  (All rules (no profile))
+  counts: {"compliant": 0, "fixed": 1, "failed-rolled-back": 0, "failed": 0, "error": 0}
+  [FIXED]    xccdf_moc.elpmaxe.www_rule_1
+             title : Ensure that file exists and it is not executable
+             action: executed
+             reason: fix executed and post-check passed
+
+Summary: {"total": 1, "compliant": 0, "fixed": 1, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/stock/run1/report.json
+
+--- acceptance assertions ---
+PASS: profile listing artifact exists
+PASS: --list-profiles contains base profile
+PASS: --list-profiles contains hardened profile
+PASS: --list-profiles contains resilience profile
+
+=== Profile base: xccdf_org.openscap.uid63752_profile_base ===
+PASS: base run1: runner artifacts present
+PASS: base run1: exit code 0 == expected 0
+PASS: base run1: report targets the requested profile
+PASS: base run1: selected rule order matches profile definition
+PASS: base run1: tree fingerprint captured
+PASS: base run1: text report generated
+PASS: base run1: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward fixed
+PASS: base run1: xccdf_org.openscap.uid63752_rule_sshd_permit_root fixed
+PASS: base run1: XCCDF result is well-formed XML
+PASS: base run1: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> fixed
+PASS: base run1: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> fixed
+PASS: base run2: runner artifacts present
+PASS: base run2: exit code 0 == expected 0
+PASS: base run2: report targets the requested profile
+PASS: base run2: selected rule order matches profile definition
+PASS: base run2: tree fingerprint captured
+PASS: base run2: text report generated
+PASS: base run2: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward skipped by pre-execution check (idempotent)
+PASS: base run2: xccdf_org.openscap.uid63752_rule_sshd_permit_root skipped by pre-execution check (idempotent)
+PASS: base run2: XCCDF result is well-formed XML
+PASS: base run2: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> pass
+PASS: base run2: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> pass
+PASS: base: two consecutive runs converge to identical per-rule compliance outcomes
+PASS: base: failed/rolled-back items behave identically on both runs
+PASS: base: target filesystem fingerprint identical after run1 and run2 (no breakage)
+PASS: base target: ip_forward set to 1 exactly
+PASS: base target: PermitRootLogin replaced with no
+
+=== Profile hardened: xccdf_org.openscap.uid63752_profile_hardened ===
+PASS: hardened run1: runner artifacts present
+PASS: hardened run1: exit code 0 == expected 0
+PASS: hardened run1: report targets the requested profile
+PASS: hardened run1: selected rule order matches profile definition
+PASS: hardened run1: tree fingerprint captured
+PASS: hardened run1: text report generated
+PASS: hardened run1: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward fixed
+PASS: hardened run1: xccdf_org.openscap.uid63752_rule_sshd_permit_root fixed
+PASS: hardened run1: xccdf_org.openscap.uid63752_rule_motd_banner fixed
+PASS: hardened run1: xccdf_org.openscap.uid63752_rule_feature_ini_lib fixed
+PASS: hardened run1: XCCDF result is well-formed XML
+PASS: hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> fixed
+PASS: hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> fixed
+PASS: hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_motd_banner -> fixed
+PASS: hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_feature_ini_lib -> fixed
+PASS: hardened run2: runner artifacts present
+PASS: hardened run2: exit code 0 == expected 0
+PASS: hardened run2: report targets the requested profile
+PASS: hardened run2: selected rule order matches profile definition
+PASS: hardened run2: tree fingerprint captured
+PASS: hardened run2: text report generated
+PASS: hardened run2: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward skipped by pre-execution check (idempotent)
+PASS: hardened run2: xccdf_org.openscap.uid63752_rule_sshd_permit_root skipped by pre-execution check (idempotent)
+PASS: hardened run2: xccdf_org.openscap.uid63752_rule_motd_banner skipped by pre-execution check (idempotent)
+PASS: hardened run2: xccdf_org.openscap.uid63752_rule_feature_ini_lib skipped by pre-execution check (idempotent)
+PASS: hardened run2: XCCDF result is well-formed XML
+PASS: hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> pass
+PASS: hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> pass
+PASS: hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_motd_banner -> pass
+PASS: hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_feature_ini_lib -> pass
+PASS: hardened: two consecutive runs converge to identical per-rule compliance outcomes
+PASS: hardened: failed/rolled-back items behave identically on both runs
+PASS: hardened: target filesystem fingerprint identical after run1 and run2 (no breakage)
+PASS: hardened target: ip_forward set to 1 exactly
+PASS: hardened target: PermitRootLogin replaced with no
+PASS: hardened target: MOTD banner present exactly once
+PASS: hardened target: feature.ini enabled=true
+
+=== Profile resilience: xccdf_org.openscap.uid63752_profile_resilience ===
+PASS: resilience run1: runner artifacts present
+PASS: resilience run1: exit code 2 == expected 2
+PASS: resilience run1: report targets the requested profile
+PASS: resilience run1: selected rule order matches profile definition
+PASS: resilience run1: tree fingerprint captured
+PASS: resilience run1: text report generated
+PASS: resilience run1: healthy sibling item still fixed independently
+PASS: resilience run1: broken item present in report
+PASS: resilience run1: failing item marked failed-rolled-back
+PASS: resilience run1: rollback performed and verified
+PASS: resilience run1: all three mutated paths restored/removed
+PASS: resilience run1: text report marks the failed item with FAIL-RB
+PASS: resilience run1: runner snapshot manifest records pre-fix state
+PASS: resilience run1: library backup manifest covers the created path
+PASS: resilience run1: journal records verified rollback event
+PASS: resilience run1: verify-failure branch + custom hook rolled back and marked
+PASS: resilience run1: directory snapshot branch rolled back and marked
+PASS: resilience run1: custom rollback hook executed successfully
+PASS: resilience run1: XCCDF result is well-formed XML
+PASS: resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_resilience_notice -> fixed
+PASS: resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_broken_partial_failure -> error
+PASS: resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_verify_fail_hook -> error
+PASS: resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_dir_snapshot -> error
+PASS: resilience run2: runner artifacts present
+PASS: resilience run2: exit code 2 == expected 2
+PASS: resilience run2: report targets the requested profile
+PASS: resilience run2: selected rule order matches profile definition
+PASS: resilience run2: tree fingerprint captured
+PASS: resilience run2: text report generated
+PASS: resilience run2: healthy sibling skipped on repeat
+PASS: resilience run2: broken item present in report
+PASS: resilience run2: failing item marked failed-rolled-back
+PASS: resilience run2: rollback performed and verified
+PASS: resilience run2: all three mutated paths restored/removed
+PASS: resilience run2: text report marks the failed item with FAIL-RB
+PASS: resilience run2: runner snapshot manifest records pre-fix state
+PASS: resilience run2: library backup manifest covers the created path
+PASS: resilience run2: journal records verified rollback event
+PASS: resilience run2: verify-failure branch + custom hook rolled back and marked
+PASS: resilience run2: directory snapshot branch rolled back and marked
+PASS: resilience run2: custom rollback hook executed successfully
+PASS: resilience run2: XCCDF result is well-formed XML
+PASS: resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_resilience_notice -> pass
+PASS: resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_broken_partial_failure -> error
+PASS: resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_verify_fail_hook -> error
+PASS: resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_dir_snapshot -> error
+PASS: resilience: two consecutive runs converge to identical per-rule compliance outcomes
+PASS: resilience: failed/rolled-back items behave identically on both runs
+PASS: resilience: target filesystem fingerprint identical after run1 and run2 (no breakage)
+PASS: resilience target: app.conf restored to pristine content
+PASS: resilience target: app.conf mode restored
+PASS: resilience target: nested/state.ini restored to pristine content
+PASS: resilience target: nested/state.ini mode restored
+PASS: resilience target: file created by failing fix was removed by rollback
+PASS: resilience target: entire broken/ subtree fingerprint equals pristine
+PASS: resilience target: healthy sibling notice remains applied
+PASS: resilience target: verify-failure item config restored to pristine
+PASS: resilience target: custom rollback hook left its deterministic marker
+PASS: resilience target: directory-snapshot data.txt restored
+PASS: resilience target: file created inside snapshotted directory removed
+PASS: resilience target: dir-probe subtree fingerprint equals pristine
+
+=== Negative control: non-idempotent raw script repeated ===
+PASS: naive script run1 appends exactly one line (count=1)
+PASS: naive script run2 duplicates the line (count=2) -- reproduces the reported bug class
+PASS: naive control log shows repeated mutation without a safety layer
+
+=== Compatibility: stock OpenSCAP remediation fixture (no profiles/markers) ===
+PASS: stock fixture run artifacts present
+PASS: stock XCCDF fixture rule executed and fixed via --all-rules
+PASS: stock fixture fix created test_file in target root
+PASS: stock fixture fix chmod a-x took effect in target root
+
+CHECKER_RESULT: PASS (136 passed, 0 failed, 136 checks)
+
+ACCEPTANCE_RESULT: PASS

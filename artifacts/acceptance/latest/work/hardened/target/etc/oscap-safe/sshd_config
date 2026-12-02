@@ -1,0 +1,4 @@
+# Minimal sshd configuration for the oscap-safe-remediate acceptance target.
+Port 22
+PermitRootLogin no
+PasswordAuthentication yes

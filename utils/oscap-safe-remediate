@@ -1,0 +1,900 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# oscap-safe-remediate -- transactional, idempotent remediation runner for
+# OpenSCAP XCCDF content.
+#
+# It consumes standard XCCDF 1.1/1.2 benchmarks (including SCAP data streams)
+# and existing Profile/select definitions, and executes the shell <fix> scripts
+# selected by each profile inside a per-rule transaction:
+#
+#   1. pre-execution check  - a rule that is already compliant is skipped, so
+#                             repeated runs never re-execute (and therefore
+#                             cannot re-mutate) an already fixed system;
+#   2. snapshot             - every declared target (plus backups taken through
+#                             oscap_remediation_safety_lib.sh) is recorded with
+#                             metadata and checksums before the fix runs;
+#   3. guarded execution    - fix scripts run with a timeout, captured output
+#                             and a controlled environment;
+#   4. post verification    - an optional verify command confirms the fix;
+#   5. per-item rollback    - any failure (non-zero exit, timeout or failed
+#                             verification) restores exactly that rule's
+#                             snapshots, after which the item is explicitly
+#                             marked "failed-rolled-back" in the reports.
+#
+# The benchmark itself stays ordinary, schema-valid XCCDF: the safety hooks are
+# "optional" directives carried in shell comments ("# @oscap-safe: ...") and
+# are ignored by stock `oscap xccdf eval --remediate`.
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
+TOOL_NAME = "oscap-safe-remediate"
+TOOL_VERSION = "1.0.0"
+
+XCCDF_NS_12 = "http://checklists.nist.gov/xccdf/1.2"
+XCCDF_NS_11 = "http://checklists.nist.gov/xccdf/1.1"
+SH_FIX_SYSTEMS = {
+    "urn:xccdf:fix:script:sh",
+    "urn:xccdf:fix:script:bash",
+    "http://checklists.nist.gov/xccdf/1.2/fix/script/sh",
+}
+
+STATUS_COMPLIANT = "compliant"
+STATUS_FIXED = "fixed"
+STATUS_FAILED_ROLLED_BACK = "failed-rolled-back"
+STATUS_FAILED = "failed"
+STATUS_ERROR = "error"
+
+EXIT_OK = 0
+EXIT_PARTIAL = 2
+EXIT_FATAL = 1
+
+
+class SafetyError(Exception):
+    """Fatal setup/usage error (as opposed to a per-item remediation failure)."""
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def localname(tag: str) -> str:
+    return tag.split("}", 1)[1] if isinstance(tag, str) and "}" in tag else tag
+
+
+def sha256_file(path: str, buf_size: int = 1 << 20) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        while True:
+            chunk = handle.read(buf_size)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def bool_attr(value: str | None, default: bool = True) -> bool:
+    if value is None:
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def find_lib_path(explicit: str | None) -> str | None:
+    candidates = []
+    if explicit:
+        candidates.append(explicit)
+    script_dir = os.path.dirname(os.path.realpath(__file__))
+    candidates.append(os.path.join(script_dir, "oscap_remediation_safety_lib.sh"))
+    candidates.append(os.path.join(script_dir, "..", "share", "openscap",
+                                    "remediation", "oscap_remediation_safety_lib.sh"))
+    candidates.append("/usr/share/openscap/remediation/oscap_remediation_safety_lib.sh")
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate) and os.access(candidate, os.R_OK):
+            return os.path.realpath(candidate)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# XCCDF parsing
+# ---------------------------------------------------------------------------
+
+def _iter_local(elem: ET.Element, name: str):
+    for child in elem.iter():
+        if localname(child.tag) == name:
+            yield child
+
+
+def _first_text(elem: ET.Element, name: str) -> str:
+    for child in elem:
+        if localname(child.tag) == name:
+            text = " ".join((child.text or "").split())
+            if text:
+                return text
+    return ""
+
+
+def load_benchmark(path: str) -> ET.Element:
+    try:
+        tree = ET.parse(path)
+    except (ET.ParseError, OSError) as exc:
+        raise SafetyError(f"cannot parse XCCDF/SCAP input {path}: {exc}") from exc
+    root = tree.getroot()
+    if localname(root.tag) == "Benchmark":
+        return root
+    if localname(root.tag) in ("data-stream-collection", "data-stream"):
+        benchmarks = list(_iter_local(root, "Benchmark"))
+        if not benchmarks:
+            raise SafetyError(f"SCAP data stream {path} contains no XCCDF Benchmark")
+        return benchmarks[0]
+    benchmarks = list(_iter_local(root, "Benchmark"))
+    if len(benchmarks) == 1:
+        return benchmarks[0]
+    raise SafetyError(
+        f"{path}: expected an XCCDF Benchmark or SCAP data stream, "
+        f"got root element <{localname(root.tag)}>")
+
+
+def parse_markers(script: str) -> dict:
+    """Extract '# @oscap-safe: key=value' directives from a fix script."""
+    markers = {"snapshot": [], "snapshot_dir": [], "precheck": "", "verify": "",
+               "rollback": "", "timeout": None}
+    for line in script.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("#"):
+            continue
+        body = stripped[1:].strip()
+        if not body.startswith("@oscap-safe:"):
+            continue
+        directive = body[len("@oscap-safe:"):].strip()
+        if "=" not in directive:
+            continue
+        key, value = directive.split("=", 1)
+        key = key.strip().replace("-", "_")
+        value = value.strip()
+        if key in ("snapshot", "snapshot_dir"):
+            if value:
+                markers[key].append(value)
+        elif key == "timeout":
+            try:
+                markers["timeout"] = max(1, int(float(value)))
+            except ValueError:
+                pass
+        elif key in ("precheck", "verify", "rollback"):
+            markers[key] = value
+    return markers
+
+
+def select_profile_rules(profile_elem: ET.Element, profiles_by_id: dict,
+                        rules_by_id: dict, rule_order: list[str]) -> list[str]:
+    """Resolve a Profile (honouring @extends) to an ordered list of rule ids."""
+    merged: dict[str, bool] = {}
+    chain: list[ET.Element] = []
+    current = profile_elem
+    seen: set[str] = set()
+    while current is not None:
+        pid = current.get("id")
+        if pid and pid in seen:
+            break
+        if pid:
+            seen.add(pid)
+        chain.append(current)
+        extends = current.get("extends")
+        current = profiles_by_id.get(extends) if extends else None
+
+    for elem in reversed(chain):
+        for select in elem:
+            if localname(select.tag) != "select":
+                continue
+            idref = select.get("idref")
+            if idref:
+                merged[idref] = bool_attr(select.get("selected"), True)
+
+    explicit_selects = bool(merged)
+    if not explicit_selects:
+        selected = [rid for rid in rule_order
+                    if bool_attr(rules_by_id[rid].get("selected"), True)]
+    else:
+        selected = [rid for rid in rule_order
+                    if merged.get(rid, False) and rid in rules_by_id]
+
+    # A Rule explicitly marked selected="false" stays out unless a profile
+    # select explicitly opts it in.
+    return [rid for rid in selected
+            if bool_attr(rules_by_id[rid].get("selected"), True) or merged.get(rid)]
+
+
+def extract_fix(rule_elem: ET.Element) -> tuple[str, str] | None:
+    fixes = [child for child in rule_elem if localname(child.tag) == "fix"]
+    if not fixes:
+        return None
+    chosen = None
+    for fix in fixes:
+        if fix.get("system") in SH_FIX_SYSTEMS:
+            chosen = fix
+            break
+    if chosen is None:
+        chosen = fixes[0]
+    content = "".join(chosen.itertext())
+    return chosen.get("system") or "", content.strip("\n")
+
+
+def build_plan(benchmark: ET.Element) -> tuple[list[dict], dict[str, ET.Element],
+                                               dict[str, ET.Element], list[str]]:
+    rules_by_id: dict[str, ET.Element] = {}
+    rule_order: list[str] = []
+    for rule in _iter_local(benchmark, "Rule"):
+        rid = rule.get("id")
+        if not rid or rid in rules_by_id:
+            continue
+        rules_by_id[rid] = rule
+        rule_order.append(rid)
+
+    profiles: list[dict] = []
+    profiles_by_id: dict[str, ET.Element] = {}
+    for profile in _iter_local(benchmark, "Profile"):
+        pid = profile.get("id")
+        if not pid or pid in profiles_by_id:
+            continue
+        profiles_by_id[pid] = profile
+        profiles.append({"id": pid, "title": _first_text(profile, "title") or pid,
+                         "elem": profile})
+    return profiles, profiles_by_id, rules_by_id, rule_order
+
+
+def build_items(profile_spec: dict, benchmark: ET.Element,
+                profiles_by_id, rules_by_id, rule_order) -> list[dict]:
+    if profile_spec["id"] == "__all_rules__":
+        rule_ids = list(rule_order)
+    else:
+        rule_ids = select_profile_rules(
+            profile_spec["elem"], profiles_by_id, rules_by_id, rule_order)
+    items = []
+    for rid in rule_ids:
+        rule = rules_by_id[rid]
+        fix = extract_fix(rule)
+        if fix is None:
+            items.append({"rule_id": rid, "title": _first_text(rule, "title") or rid,
+                          "has_fix": False, "script": "", "markers": parse_markers("")})
+            continue
+        system, script = fix
+        items.append({"rule_id": rid, "title": _first_text(rule, "title") or rid,
+                      "has_fix": True, "system": system, "script": script,
+                      "markers": parse_markers(script)})
+    return items
+
+
+# ---------------------------------------------------------------------------
+# Snapshot / rollback
+# ---------------------------------------------------------------------------
+
+def safe_resolve(target_root: str, raw_path: str) -> str:
+    root = os.path.abspath(target_root)
+    if raw_path.startswith("/"):
+        rel = raw_path.lstrip("/")
+    else:
+        rel = raw_path
+    mapped = os.path.normpath(os.path.join(root, rel))
+    if mapped != root and not mapped.startswith(root + os.sep):
+        raise SafetyError(f"snapshot path escapes target root: {raw_path!r} -> {mapped!r}")
+    return mapped
+
+
+class ItemTransaction:
+    def __init__(self, item_dir: str, target_root: str):
+        self.item_dir = item_dir
+        self.target_root = os.path.abspath(target_root)
+        self.snap_dir = os.path.join(item_dir, "snapshots")
+        self.store_dir = os.path.join(self.snap_dir, "store")
+        self.manifest_path = os.path.join(self.snap_dir, "manifest.jsonl")
+        self.lib_manifest_path = os.path.join(self.snap_dir, "lib-manifest.tsv")
+        self.log_dir = os.path.join(item_dir, "logs")
+        os.makedirs(self.store_dir, exist_ok=True)
+        os.makedirs(self.log_dir, exist_ok=True)
+        self.records: list[dict] = []
+
+    def _append_record(self, record: dict) -> None:
+        self.records.append(record)
+        with open(self.manifest_path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    def snapshot(self, raw_path: str) -> dict:
+        path = safe_resolve(self.target_root, raw_path)
+        seq = len(self.records) + 1
+        record: dict = {"seq": seq, "source": "runner", "path": path, "raw": raw_path}
+        if not os.path.lexists(path):
+            record.update(kind="missing", existed=False)
+            self._append_record(record)
+            return record
+        st = os.lstat(path)
+        mode = stat.S_IMODE(st.st_mode)
+        if stat.S_ISLNK(st.st_mode):
+            record.update(kind="symlink", existed=True, mode=mode,
+                          link_target=os.readlink(path))
+        elif stat.S_ISDIR(st.st_mode):
+            backup_rel = os.path.join("snapshots", "store", f"{seq:03d}_dir")
+            backup_abs = os.path.join(self.item_dir, backup_rel)
+            shutil.copytree(path, backup_abs, symlinks=True, copy_function=shutil.copy2)
+            entries = []
+            for dirpath, _dirnames, filenames in os.walk(path):
+                for name in filenames:
+                    full = os.path.join(dirpath, name)
+                    rel = os.path.relpath(full, path)
+                    if os.path.islink(full):
+                        entries.append({"rel": rel, "kind": "symlink",
+                                        "link_target": os.readlink(full)})
+                    else:
+                        entries.append({"rel": rel, "kind": "file",
+                                        "mode": stat.S_IMODE(os.lstat(full).st_mode),
+                                        "sha256": sha256_file(full)})
+            record.update(kind="dir", existed=True, mode=mode, backup=backup_rel,
+                          entries=entries)
+        elif stat.S_ISREG(st.st_mode):
+            backup_rel = os.path.join("snapshots", "store",
+                                      f"{seq:03d}_{os.path.basename(path)}")
+            backup_abs = os.path.join(self.item_dir, backup_rel)
+            shutil.copy2(path, backup_abs)
+            record.update(kind="file", existed=True, mode=mode,
+                          size=st.st_size, sha256=sha256_file(path), backup=backup_rel)
+        else:
+            record.update(kind="special", existed=True, mode=mode)
+        self._append_record(record)
+        return record
+
+    def load_lib_records(self) -> list[dict]:
+        records = []
+        if not os.path.isfile(self.lib_manifest_path):
+            return records
+        with open(self.lib_manifest_path, "r", encoding="utf-8") as handle:
+            for line in handle:
+                line = line.rstrip("\n")
+                if not line:
+                    continue
+                fields = line.split("\t")
+                while len(fields) < 6:
+                    fields.append("-")
+                kind, path, mode, digest, backup, link_target = fields[:6]
+                record = {"source": "lib", "kind": kind, "path": path}
+                if mode != "-":
+                    try:
+                        record["mode"] = int(mode, 8)
+                    except ValueError:
+                        pass
+                if digest != "-":
+                    record["sha256"] = digest
+                if backup != "-":
+                    record["backup"] = backup
+                if link_target != "-":
+                    record["link_target"] = link_target
+                records.append(record)
+        return records
+
+    def _restore_one(self, record: dict) -> list[str]:
+        problems = []
+        path = record["path"]
+        safe_resolve(self.target_root, path)  # raises on escape
+        kind = record.get("kind")
+        if kind == "missing":
+            if os.path.lexists(path):
+                if os.path.isdir(path) and not os.path.islink(path):
+                    shutil.rmtree(path)
+                else:
+                    os.remove(path)
+            return problems
+        if kind == "symlink":
+            if os.path.lexists(path):
+                os.remove(path)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            os.symlink(record["link_target"], path)
+            if os.readlink(path) != record["link_target"]:
+                problems.append(f"symlink restore mismatch: {path}")
+            return problems
+        if kind == "file":
+            backup_abs = os.path.join(self.item_dir, record["backup"])
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            shutil.copy2(backup_abs, path)
+            if "mode" in record:
+                os.chmod(path, record["mode"])
+            if record.get("sha256") and sha256_file(path) != record["sha256"]:
+                problems.append(f"checksum mismatch after restore: {path}")
+            return problems
+        if kind == "dir":
+            backup_abs = os.path.join(self.item_dir, record["backup"])
+            if os.path.lexists(path):
+                if os.path.isdir(path) and not os.path.islink(path):
+                    shutil.rmtree(path)
+                else:
+                    os.remove(path)
+            shutil.copytree(backup_abs, path, symlinks=True, copy_function=shutil.copy2)
+            for entry in record.get("entries", []):
+                full = os.path.join(path, entry["rel"])
+                if entry["kind"] == "symlink":
+                    if not os.path.islink(full) or os.readlink(full) != entry["link_target"]:
+                        problems.append(f"dir symlink restore mismatch: {full}")
+                elif os.path.isfile(full) and sha256_file(full) != entry["sha256"]:
+                    problems.append(f"dir file checksum mismatch: {full}")
+            return problems
+        problems.append(f"unsupported snapshot kind {kind!r} for {path}")
+        return problems
+
+    def rollback(self, custom_hook: str, run_shell) -> dict:
+        restored = []
+        problems = []
+        lib_records = self.load_lib_records()
+        # Backups taken inside the fix script (lib) happened last, so undo
+        # them first; runner snapshots pre-date the fix and are undone next.
+        for record in reversed(lib_records):
+            try:
+                problems.extend(self._restore_one(record))
+                restored.append(record["path"])
+            except OSError as exc:
+                problems.append(f"restore failed for {record.get('path')}: {exc}")
+        for record in reversed(self.records):
+            try:
+                problems.extend(self._restore_one(record))
+                restored.append(record["path"])
+            except OSError as exc:
+                problems.append(f"restore failed for {record.get('path')}: {exc}")
+
+        hook_rc = None
+        hook_output = ""
+        if custom_hook:
+            result = run_shell(custom_hook, self.log_dir, "rollback-hook")
+            hook_rc = result["rc"]
+            hook_output = result["output"]
+            if result["timed_out"] or result["rc"] != 0:
+                problems.append(
+                    f"custom rollback command failed (rc={result['rc']}, "
+                    f"timed_out={result['timed_out']})")
+        return {"performed": True, "verified": not problems, "restored": restored,
+                "problems": problems, "hook_rc": hook_rc, "hook_output": hook_output}
+
+
+# ---------------------------------------------------------------------------
+# Command execution
+# ---------------------------------------------------------------------------
+
+def run_shell(command: str, log_dir: str, log_name: str, env: dict,
+              cwd: str, timeout: int) -> dict:
+    os.makedirs(log_dir, exist_ok=True)
+    try:
+        proc = subprocess.run(
+            ["bash", "--noprofile", "--norc", "-c", command],
+            cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, timeout=timeout,
+        )
+        output = proc.stdout or ""
+        return {"rc": proc.returncode, "output": output, "timed_out": False}
+    except subprocess.TimeoutExpired as exc:
+        output = (exc.stdout or "")
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", "replace")
+        return {"rc": -1, "output": output + f"\n[oscap-safe-remediate] timed out after {timeout}s",
+                "timed_out": True}
+    except OSError as exc:
+        return {"rc": 127, "output": str(exc), "timed_out": False}
+    finally:
+        # Best-effort capture; callers also keep the returned output in reports.
+        try:
+            with open(os.path.join(log_dir, f"{log_name}.log"), "w", encoding="utf-8") as handle:
+                handle.write(output if 'output' in locals() else "")
+        except OSError:
+            pass
+
+
+def run_script(script_path: str, log_dir: str, env: dict, cwd: str, timeout: int) -> dict:
+    try:
+        proc = subprocess.run(
+            ["bash", "--noprofile", "--norc", script_path],
+            cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, timeout=timeout,
+        )
+        output = proc.stdout or ""
+        return {"rc": proc.returncode, "output": output, "timed_out": False}
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", "replace")
+        return {"rc": -1, "output": output + f"\n[oscap-safe-remediate] fix timed out after {timeout}s",
+                "timed_out": True}
+    except OSError as exc:
+        return {"rc": 127, "output": str(exc), "timed_out": False}
+    finally:
+        try:
+            with open(os.path.join(log_dir, "fix.log"), "w", encoding="utf-8") as handle:
+                handle.write(output if 'output' in locals() else "")
+        except OSError:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# Remediation orchestration
+# ---------------------------------------------------------------------------
+
+class Reporter:
+    def __init__(self, run_dir: str):
+        self.run_dir = run_dir
+        self.journal_path = os.path.join(run_dir, "journal.jsonl")
+        os.makedirs(run_dir, exist_ok=True)
+
+    def event(self, **fields) -> None:
+        fields.setdefault("at", utc_now_iso())
+        with open(self.journal_path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(fields, ensure_ascii=False) + "\n")
+
+
+def process_item(item: dict, profile_id: str, ctx: dict, reporter: Reporter) -> dict:
+    rule_id = item["rule_id"]
+    safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_"
+                        for ch in f"{profile_id}__{rule_id}")[:180]
+    item_dir = os.path.join(ctx["run_dir"], "items", safe_name)
+    os.makedirs(item_dir, exist_ok=True)
+    started = datetime.now(timezone.utc)
+    result = {
+        "profile_id": profile_id, "rule_id": rule_id, "title": item["title"],
+        "status": STATUS_ERROR, "action": "not-run", "exit_code": None,
+        "timed_out": False, "reason": "", "rollback": None,
+        "duration_ms": None, "item_dir": item_dir, "log_dir": os.path.join(item_dir, "logs"),
+    }
+    reporter.event(kind="item-start", profile=profile_id, rule=rule_id)
+
+    if not item["has_fix"]:
+        result.update(status=STATUS_ERROR, action="no-fix",
+                      reason="Rule has no executable <fix> script")
+        reporter.event(kind="item-end", profile=profile_id, rule=rule_id, status=result["status"])
+        return finalize_item(result, started)
+
+    markers = item["markers"]
+    timeout = markers.get("timeout") or ctx["timeout"]
+    target_root = ctx["target_root"]
+    env = dict(os.environ)
+    env.update({
+        "OSCAP_SAFE_TARGET_ROOT": target_root,
+        "OSCAP_SAFE_STATE_DIR": ctx["run_dir"],
+        "OSCAP_SAFE_ITEM_DIR": item_dir,
+        "OSCAP_SAFE_RUN_ID": ctx["run_id"],
+    })
+    if ctx["lib_path"]:
+        env["OSCAP_REMEDIATION_LIB"] = ctx["lib_path"]
+    cwd = target_root if os.path.isdir(target_root) else ctx["run_dir"]
+
+    txn = ItemTransaction(item_dir, target_root)
+
+    # Step 1: pre-execution check -> idempotent skip for already-compliant items.
+    if markers["precheck"]:
+        pre = run_shell(markers["precheck"], txn.log_dir, "precheck", env, cwd, timeout)
+        with open(os.path.join(txn.log_dir, "precheck-command.txt"), "w", encoding="utf-8") as h:
+            h.write(markers["precheck"] + "\n")
+        reporter.event(kind="precheck", rule=rule_id, rc=pre["rc"],
+                       timed_out=pre["timed_out"])
+        if pre["rc"] == 0 and not pre["timed_out"]:
+            result.update(status=STATUS_COMPLIANT, action="skipped-precheck",
+                          exit_code=0, reason="pre-execution check passed; already compliant")
+            reporter.event(kind="item-skip", rule=rule_id, reason="already-compliant")
+            return finalize_item(result, started)
+
+    # Step 2: snapshot all declared targets before any mutation.
+    snapshot_paths = list(markers["snapshot"]) + list(markers["snapshot_dir"])
+    try:
+        for raw_path in snapshot_paths:
+            record = txn.snapshot(raw_path)
+            reporter.event(kind="snapshot", rule=rule_id, path=record["path"],
+                           snapshot_kind=record["kind"])
+    except (OSError, SafetyError) as exc:
+        result.update(status=STATUS_ERROR, action="snapshot-failed",
+                      reason=f"cannot snapshot targets before remediation: {exc}")
+        reporter.event(kind="item-end", rule=rule_id, status=result["status"], reason=result["reason"])
+        return finalize_item(result, started)
+
+    # Step 3: write and execute the fix script.
+    script_path = os.path.join(item_dir, "fix.sh")
+    with open(script_path, "w", encoding="utf-8") as handle:
+        handle.write(item["script"])
+        if not item["script"].endswith("\n"):
+            handle.write("\n")
+    os.chmod(script_path, 0o700)
+    fix = run_script(script_path, txn.log_dir, env, cwd, timeout)
+    result["exit_code"] = fix["rc"]
+    result["timed_out"] = fix["timed_out"]
+    reporter.event(kind="fix-executed", rule=rule_id, rc=fix["rc"],
+                   timed_out=fix["timed_out"], output_tail=fix["output"][-500:])
+
+    fix_ok = not fix["timed_out"] and fix["rc"] == 0
+
+    # Step 4: post-fix verification.
+    verify_ok = True
+    verify_detail = ""
+    if markers["verify"]:
+        verify = run_shell(markers["verify"], txn.log_dir, "verify", env, cwd, timeout)
+        with open(os.path.join(txn.log_dir, "verify-command.txt"), "w", encoding="utf-8") as h:
+            h.write(markers["verify"] + "\n")
+        verify_ok = not verify["timed_out"] and verify["rc"] == 0
+        verify_detail = f"verify rc={verify['rc']} timed_out={verify['timed_out']}"
+        reporter.event(kind="verify", rule=rule_id, rc=verify["rc"],
+                       timed_out=verify["timed_out"])
+
+    if fix_ok and verify_ok:
+        result.update(status=STATUS_FIXED, action="executed",
+                       reason="fix executed and post-check passed"
+                              + (f" ({verify_detail})" if verify_detail else ""))
+        reporter.event(kind="item-end", profile=profile_id, rule=rule_id,
+                       status=STATUS_FIXED)
+        return finalize_item(result, started)
+
+    # Step 5: failure -> per-item rollback and explicit marking.
+    reasons = []
+    if fix["timed_out"]:
+        reasons.append(f"fix timed out after {timeout}s")
+    elif fix["rc"] != 0:
+        reasons.append(f"fix exited with code {fix['rc']}")
+    if markers["verify"] and not verify_ok:
+        reasons.append(f"post-fix verification failed ({verify_detail})")
+    result["reason"] = "; ".join(reasons)
+
+    rollback = txn.rollback(markers["rollback"],
+                            lambda cmd, log_dir, name: run_shell(cmd, log_dir, name, env, cwd, timeout))
+    result["rollback"] = rollback
+    reporter.event(kind="rollback", rule=rule_id, verified=rollback["verified"],
+                   restored=rollback["restored"], problems=rollback["problems"])
+
+    if rollback["performed"] and rollback["verified"] and not rollback["problems"]:
+        result["status"] = STATUS_FAILED_ROLLED_BACK
+        result["action"] = "executed-then-rolled-back"
+    else:
+        result["status"] = STATUS_FAILED
+        result["action"] = "executed-rollback-unverified"
+        result["reason"] += " | ROLLBACK PROBLEMS: " + "; ".join(rollback["problems"])
+    reporter.event(kind="item-end", profile=profile_id, rule=rule_id,
+                   status=result["status"])
+    return finalize_item(result, started)
+
+
+def finalize_item(result: dict, started: datetime) -> dict:
+    result["duration_ms"] = int((datetime.now(timezone.utc) - started).total_seconds() * 1000)
+    return result
+
+
+def render_text_report(report: dict) -> str:
+    marks = {
+        STATUS_COMPLIANT: "[SKIP-OK] ",
+        STATUS_FIXED: "[FIXED]   ",
+        STATUS_FAILED_ROLLED_BACK: "[FAIL-RB] ",
+        STATUS_FAILED: "[FAILED]  ",
+        STATUS_ERROR: "[ERROR]   ",
+    }
+    lines = [
+        f"{TOOL_NAME} {TOOL_VERSION} remediation report",
+        f"run id      : {report['run_id']}",
+        f"benchmark   : {report['benchmark']}",
+        f"target root : {report['target_root']}",
+        f"started     : {report['started_at']}",
+        f"finished    : {report['finished_at']}",
+        "",
+    ]
+    for profile in report["profiles"]:
+        lines.append(f"Profile: {profile['profile_id']}  ({profile['title']})")
+        lines.append(f"  counts: {json.dumps(profile['counts'], ensure_ascii=False)}")
+        for item in profile["items"]:
+            mark = marks.get(item["status"], "[?]       ")
+            lines.append(f"  {mark} {item['rule_id']}")
+            lines.append(f"             title : {item['title']}")
+            lines.append(f"             action: {item['action']}")
+            if item["reason"]:
+                lines.append(f"             reason: {item['reason']}")
+            rb = item.get("rollback")
+            if rb:
+                lines.append(f"             rollback: performed={rb['performed']} "
+                             f"verified={rb['verified']} restored={len(rb['restored'])} paths")
+                for problem in rb["problems"]:
+                    lines.append(f"             rollback-problem: {problem}")
+        lines.append("")
+    lines.append(f"Summary: {json.dumps(report['summary'], ensure_ascii=False)}")
+    if report["summary"]["failed_rolled_back"]:
+        lines.append("RESULT: PARTIAL - one or more items failed and were rolled back and marked.")
+    elif report["summary"]["failed"] or report["summary"]["error"]:
+        lines.append("RESULT: FAILURE - one or more items failed without verified rollback.")
+    else:
+        lines.append("RESULT: OK - all items compliant or fixed.")
+    return "\n".join(lines) + "\n"
+
+
+def write_xccdf_result(path: str, report: dict) -> None:
+    ns = XCCDF_NS_12
+    ET.register_namespace("", ns)
+    nsmap = {"": ns}
+    root = ET.Element(f"{{{ns}}}TestResult", {
+        "id": f"xccdf_org.openscap.{TOOL_NAME.replace('-', '_')}_result_{report['run_id']}",
+        "start-time": report["started_at"], "end-time": report["finished_at"],
+    })
+    bench_ref = ET.SubElement(root, f"{{{ns}}}benchmark",
+                              {"href": report["benchmark"], "id": "xccdf_benchmark_ref"})
+    for profile in report["profiles"]:
+        ET.SubElement(root, f"{{{ns}}}profile", {"idref": profile["profile_id"]})
+        for item in profile["items"]:
+            rr = ET.SubElement(root, f"{{{ns}}}rule-result", {
+                "idref": item["rule_id"], "time": report["finished_at"], "severity": "medium"})
+            xccdf_result = {
+                STATUS_COMPLIANT: "pass",
+                STATUS_FIXED: "fixed",
+                STATUS_FAILED_ROLLED_BACK: "error",
+                STATUS_FAILED: "error",
+                STATUS_ERROR: "error",
+            }[item["status"]]
+            ET.SubElement(rr, f"{{{ns}}}result").text = xccdf_result
+            message = ET.SubElement(rr, f"{{{ns}}}message", {"severity": "info"})
+            message.text = f"{item['status']}: {item['reason'] or item['action']}"
+    score = ET.SubElement(root, f"{{{ns}}}score",
+                           {"system": "urn:xccdf:score:stem", "maximum": "100"})
+    total = report["summary"]["total"]
+    good = report["summary"]["compliant"] + report["summary"]["fixed"]
+    score.text = f"{100.0 * good / total if total else 100.0:.6f}"
+    tree = ET.ElementTree(root)
+    ET.indent(tree, space="  ")
+    tree.write(path, encoding="utf-8", xml_declaration=True)
+
+
+def cmd_list_profiles(args) -> int:
+    benchmark = load_benchmark(args.benchmark)
+    profiles, _pb, rules_by_id, rule_order = build_plan(benchmark)
+    for profile in profiles:
+        ids = select_profile_rules(profile["elem"], _pb, rules_by_id, rule_order)
+        print(f"{profile['id']}\t{profile['title']}\t{len(ids)} rules")
+    if not profiles:
+        print("(no <Profile> elements; use --all-rules to remediate every Rule)", file=sys.stderr)
+    return EXIT_OK
+
+
+def run(args) -> int:
+    benchmark = load_benchmark(args.benchmark)
+    profiles, profiles_by_id, rules_by_id, rule_order = build_plan(benchmark)
+    profiles_by_id_map = {p["id"]: p for p in profiles}
+
+    selected_specs = []
+    if args.all_rules:
+        selected_specs.append({"id": "__all_rules__", "title": "All rules (no profile)"})
+    if args.all_profiles:
+        selected_specs.extend(profiles)
+    for pid in args.profile or []:
+        if pid == "__all_rules__":
+            selected_specs.append({"id": "__all_rules__", "title": "All rules (no profile)"})
+        elif pid in profiles_by_id_map:
+            selected_specs.append(profiles_by_id_map[pid])
+        else:
+            available = ", ".join(p["id"] for p in profiles) or "(none)"
+            raise SafetyError(f"profile {pid!r} not found in {args.benchmark}; available: {available}")
+
+    if not selected_specs:
+        raise SafetyError("nothing selected: pass --profile ID, --all-profiles or --all-rules")
+
+    run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}"
+    state_dir = os.path.abspath(args.state_dir)
+    run_dir = os.path.join(state_dir, f"run-{run_id}")
+    os.makedirs(run_dir, exist_ok=True)
+    reporter = Reporter(run_dir)
+    lib_path = find_lib_path(args.lib)
+    if args.lib and not lib_path:
+        raise SafetyError(f"bash remediation library not found: {args.lib}")
+
+    ctx = {"run_id": run_id, "run_dir": run_dir, "target_root": os.path.abspath(args.target_root),
+           "timeout": args.timeout, "lib_path": lib_path}
+    if not os.path.isdir(ctx["target_root"]):
+        raise SafetyError(f"target root does not exist or is not a directory: {ctx['target_root']}")
+
+    reporter.event(kind="run-start", tool=TOOL_NAME, version=TOOL_VERSION,
+                   benchmark=os.path.abspath(args.benchmark), target_root=ctx["target_root"],
+                   profiles=[s["id"] for s in selected_specs], lib=lib_path)
+
+    started_at = utc_now_iso()
+    report_profiles = []
+    totals = {"total": 0, STATUS_COMPLIANT: 0, STATUS_FIXED: 0,
+              STATUS_FAILED_ROLLED_BACK: 0, STATUS_FAILED: 0, STATUS_ERROR: 0}
+
+    for spec in selected_specs:
+        items = build_items(spec, benchmark, profiles_by_id, rules_by_id, rule_order)
+        profile_report = {"profile_id": spec["id"], "title": spec["title"],
+                          "items": [], "counts": {}}
+        counts = {STATUS_COMPLIANT: 0, STATUS_FIXED: 0, STATUS_FAILED_ROLLED_BACK: 0,
+                  STATUS_FAILED: 0, STATUS_ERROR: 0}
+        for item in items:
+            item_report = process_item(item, spec["id"], ctx, reporter)
+            profile_report["items"].append(item_report)
+            counts[item_report["status"]] += 1
+            totals["total"] += 1
+            totals[item_report["status"]] += 1
+        profile_report["counts"] = counts
+        report_profiles.append(profile_report)
+
+    finished_at = utc_now_iso()
+    summary = {"total": totals["total"],
+               "compliant": totals[STATUS_COMPLIANT], "fixed": totals[STATUS_FIXED],
+               "failed_rolled_back": totals[STATUS_FAILED_ROLLED_BACK],
+               "failed": totals[STATUS_FAILED], "error": totals[STATUS_ERROR]}
+    report = {"tool": TOOL_NAME, "version": TOOL_VERSION, "run_id": run_id,
+              "started_at": started_at, "finished_at": finished_at,
+              "benchmark": os.path.abspath(args.benchmark),
+              "target_root": ctx["target_root"], "state_dir": state_dir,
+              "lib_path": lib_path, "profiles": report_profiles, "summary": summary}
+
+    report_json = os.path.abspath(args.report_json or os.path.join(state_dir, "remediation-report.json"))
+    report_txt = os.path.abspath(args.report_txt or os.path.join(state_dir, "remediation-report.txt"))
+    os.makedirs(os.path.dirname(report_json), exist_ok=True)
+    with open(report_json, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2)
+    with open(report_txt, "w", encoding="utf-8") as handle:
+        handle.write(render_text_report(report))
+    reporter.event(kind="run-end", summary=summary, report_json=report_json)
+
+    if args.results_xccdf:
+        xccdf_path = os.path.abspath(args.results_xccdf)
+        os.makedirs(os.path.dirname(xccdf_path) or ".", exist_ok=True)
+        write_xccdf_result(xccdf_path, report)
+
+    print(render_text_report(report), end="")
+    print(f"JSON report: {report_json}")
+    if args.results_xccdf:
+        print(f"XCCDF result: {os.path.abspath(args.results_xccdf)}")
+
+    if summary["failed_rolled_back"] or summary["failed"] or summary["error"]:
+        return EXIT_PARTIAL
+    return EXIT_OK
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=TOOL_NAME,
+        description="Idempotent, transactional OpenSCAP XCCDF remediation runner "
+                    "with pre-execution checks and per-item rollback.")
+    parser.add_argument("--benchmark", "-b", required=True,
+                        help="XCCDF benchmark or SCAP data stream file")
+    parser.add_argument("--profile", "-p", action="append", default=[],
+                        help="XCCDF profile id to remediate (repeatable)")
+    parser.add_argument("--all-profiles", action="store_true",
+                        help="remediate every Profile found in the benchmark")
+    parser.add_argument("--all-rules", action="store_true",
+                        help="remediate every Rule (for benchmarks without profiles)")
+    parser.add_argument("--target-root", "-r", default="/",
+                        help="root directory the fix paths are resolved against "
+                             "(default: /; use a fake root for offline/test runs)")
+    parser.add_argument("--state-dir", default="./.oscap-safe-state",
+                        help="directory for snapshots, journals and per-item logs")
+    parser.add_argument("--report-json", help="path for the JSON report")
+    parser.add_argument("--report-txt", help="path for the human-readable report")
+    parser.add_argument("--results-xccdf", help="write a standard XCCDF TestResult XML")
+    parser.add_argument("--lib", help="path to oscap_remediation_safety_lib.sh "
+                                      "(auto-detected next to this tool)")
+    parser.add_argument("--timeout", type=int, default=300,
+                        help="per-item command timeout in seconds (default: 300)")
+    parser.add_argument("--list-profiles", action="store_true",
+                        help="list profiles and selected rule counts and exit")
+    parser.add_argument("--version", action="version",
+                        version=f"{TOOL_NAME} {TOOL_VERSION}")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.list_profiles:
+            return cmd_list_profiles(args)
+        return run(args)
+    except SafetyError as exc:
+        print(f"{TOOL_NAME}: error: {exc}", file=sys.stderr)
+        return EXIT_FATAL
+    except KeyboardInterrupt:
+        print(f"{TOOL_NAME}: interrupted", file=sys.stderr)
+        return EXIT_FATAL
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,1 @@
+test -f etc/oscap-safe/notice.txt && grep -Fq 'OSCAP-SAFE-NOTICE: resilience profile applied' etc/oscap-safe/notice.txt

@@ -1,0 +1,33 @@
+oscap-safe-remediate 1.0.0 remediation report
+run id      : 20261203-002815-1968026
+benchmark   : /home/dev/feedback/uid63752/tests/remediation_safety/fixtures/benchmark.xml
+target root : /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/target
+started     : 2026-12-02T16:28:15+00:00
+finished    : 2026-12-02T16:28:15+00:00
+
+Profile: xccdf_org.openscap.uid63752_profile_resilience  (Acceptance Resilience Profile (contains a failing item))
+  counts: {"compliant": 0, "fixed": 1, "failed-rolled-back": 3, "failed": 0, "error": 0}
+  [FIXED]    xccdf_org.openscap.uid63752_rule_resilience_notice
+             title : Ensure resilience notice file exists with managed content
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FAIL-RB]  xccdf_org.openscap.uid63752_rule_broken_partial_failure
+             title : Failing item: mutates multiple paths then fails (rollback target)
+             action: executed-then-rolled-back
+             reason: fix exited with code 1
+             rollback: performed=True verified=True restored=3 paths
+  [FAIL-RB]  xccdf_org.openscap.uid63752_rule_verify_fail_hook
+             title : Failing item: fix exits 0 but post-check fails; custom rollback hook
+             action: executed-then-rolled-back
+             reason: post-fix verification failed (verify rc=1 timed_out=False)
+             rollback: performed=True verified=True restored=1 paths
+  [FAIL-RB]  xccdf_org.openscap.uid63752_rule_dir_snapshot
+             title : Failing item: directory snapshot restores tree and removes created file
+             action: executed-then-rolled-back
+             reason: fix exited with code 1
+             rollback: performed=True verified=True restored=1 paths
+
+Summary: {"total": 4, "compliant": 0, "fixed": 1, "failed_rolled_back": 3, "failed": 0, "error": 0}
+RESULT: PARTIAL - one or more items failed and were rolled back and marked.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/result.xml

@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Acceptance fixture for oscap-safe-remediate (UID 63752).
+
+  One standard XCCDF 1.2 Benchmark with exactly three profiles:
+    * profile_base        - two guarded configuration rules
+    * profile_hardened     - extends profile_base + two more rules
+    * profile_resilience   - one good rule + one rule that mutates several
+                             paths and then fails (must be rolled back and
+                             marked failed-rolled-back)
+
+  The "# @oscap-safe:" directives are ordinary shell comments, so the same
+  benchmark is valid, stock OpenSCAP content.
+-->
+<Benchmark xmlns="http://checklists.nist.gov/xccdf/1.2"
+           id="xccdf_org.openscap.uid63752_benchmark"
+           xml:lang="en-US">
+  <status>accepted</status>
+  <version>1.0</version>
+  <title>OpenSCAP safe-remediate acceptance benchmark (3 profiles)</title>
+  <description>Deterministic fixture for idempotency, pre-check, rollback and profile compatibility acceptance.</description>
+
+  <Profile id="xccdf_org.openscap.uid63752_profile_base">
+    <title>Acceptance Base Profile</title>
+    <description>Base baseline: sysctl forwarding and root SSH login.</description>
+    <select idref="xccdf_org.openscap.uid63752_rule_sysctl_ip_forward" selected="true"/>
+    <select idref="xccdf_org.openscap.uid63752_rule_sshd_permit_root" selected="true"/>
+  </Profile>
+
+  <Profile id="xccdf_org.openscap.uid63752_profile_hardened"
+           extends="xccdf_org.openscap.uid63752_profile_base">
+    <title>Acceptance Hardened Profile (extends base)</title>
+    <description>Demonstrates compatibility with XCCDF profile extension and inherited selection.</description>
+    <select idref="xccdf_org.openscap.uid63752_rule_motd_banner" selected="true"/>
+    <select idref="xccdf_org.openscap.uid63752_rule_feature_ini_lib" selected="true"/>
+  </Profile>
+
+  <Profile id="xccdf_org.openscap.uid63752_profile_resilience">
+    <title>Acceptance Resilience Profile (contains a failing item)</title>
+    <description>One healthy item and one item that fails after partial mutation; the failing item must roll back and be marked.</description>
+    <select idref="xccdf_org.openscap.uid63752_rule_resilience_notice" selected="true"/>
+    <select idref="xccdf_org.openscap.uid63752_rule_broken_partial_failure" selected="true"/>
+    <select idref="xccdf_org.openscap.uid63752_rule_verify_fail_hook" selected="true"/>
+    <select idref="xccdf_org.openscap.uid63752_rule_dir_snapshot" selected="true"/>
+  </Profile>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_sysctl_ip_forward"
+        severity="medium" selected="true">
+    <title>Ensure net.ipv4.ip_forward is enabled</title>
+    <description>Idempotent key/value remediation with a pre-execution check and post-check.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: snapshot=etc/oscap-safe/sysctl.conf
+# @oscap-safe: precheck=grep -Eq '^[[:space:]]*net\.ipv4\.ip_forward[[:space:]]*=[[:space:]]*1([[:space:]]|$)' etc/oscap-safe/sysctl.conf
+# @oscap-safe: verify=grep -Eq '^[[:space:]]*net\.ipv4\.ip_forward[[:space:]]*=[[:space:]]*1([[:space:]]|$)' etc/oscap-safe/sysctl.conf
+# @oscap-safe: timeout=30
+set -euo pipefail
+conf="${OSCAP_SAFE_TARGET_ROOT:-.}/etc/oscap-safe/sysctl.conf"
+mkdir -p "$(dirname "$conf")"
+if grep -Eq '^[[:space:]]*net\.ipv4\.ip_forward[[:space:]]*=' "$conf"; then
+    sed -i -E 's|^([[:space:]]*net\.ipv4\.ip_forward[[:space:]]*=)[[:space:]]*.*|\1 1|' "$conf"
+else
+    printf 'net.ipv4.ip_forward = 1\n' >> "$conf"
+fi
+    </fix>
+  </Rule>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_sshd_permit_root"
+        severity="high" selected="true">
+    <title>Ensure SSH permits no root login</title>
+    <description>Idempotent line replacement with pre-execution and post verification.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: snapshot=etc/oscap-safe/sshd_config
+# @oscap-safe: precheck=grep -Eq '^[[:space:]]*PermitRootLogin[[:space:]]+no([[:space:]]|$)' etc/oscap-safe/sshd_config
+# @oscap-safe: verify=grep -Eq '^[[:space:]]*PermitRootLogin[[:space:]]+no([[:space:]]|$)' etc/oscap-safe/sshd_config
+# @oscap-safe: timeout=30
+set -euo pipefail
+conf="${OSCAP_SAFE_TARGET_ROOT:-.}/etc/oscap-safe/sshd_config"
+mkdir -p "$(dirname "$conf")"
+if grep -Eq '^[[:space:]]*PermitRootLogin[[:space:]]+' "$conf"; then
+    sed -i -E 's|^([[:space:]]*PermitRootLogin[[:space:]]+).*|\1no|' "$conf"
+else
+    printf 'PermitRootLogin no\n' >> "$conf"
+fi
+    </fix>
+  </Rule>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_motd_banner"
+        severity="low" selected="true">
+    <title>Ensure managed MOTD banner is present</title>
+    <description>Append-only guard so repeated runs never duplicate the banner.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: snapshot=etc/motd
+# @oscap-safe: precheck=grep -Fq 'OSCAP-SAFE-BANNER: managed by OpenSCAP safe remediation' etc/motd
+# @oscap-safe: verify=grep -Fq 'OSCAP-SAFE-BANNER: managed by OpenSCAP safe remediation' etc/motd
+# @oscap-safe: timeout=30
+set -euo pipefail
+motd="${OSCAP_SAFE_TARGET_ROOT:-.}/etc/motd"
+mkdir -p "$(dirname "$motd")"
+touch "$motd"
+if ! grep -Fq 'OSCAP-SAFE-BANNER: managed by OpenSCAP safe remediation' "$motd"; then
+    printf '\nOSCAP-SAFE-BANNER: managed by OpenSCAP safe remediation\n' >> "$motd"
+fi
+    </fix>
+  </Rule>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_feature_ini_lib"
+        severity="medium" selected="true">
+    <title>Ensure feature.ini enabled flag is true (uses safety library backup)</title>
+    <description>Fix sources oscap_remediation_safety_lib.sh and records an extra snapshot via oscap_safe_backup.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: precheck=grep -Eq '^enabled[[:space:]]*=[[:space:]]*true([[:space:]]|$)' etc/oscap-safe/extra/feature.ini
+# @oscap-safe: verify=grep -Eq '^enabled[[:space:]]*=[[:space:]]*true([[:space:]]|$)' etc/oscap-safe/extra/feature.ini
+# @oscap-safe: timeout=30
+set -euo pipefail
+source "${OSCAP_REMEDIATION_LIB:?oscap remediation safety library is unavailable}"
+ini="$(oscap_safe_target_path etc/oscap-safe/extra/feature.ini)"
+oscap_safe_backup "$ini"
+if grep -Eq '^enabled[[:space:]]*=' "$ini"; then
+    sed -i -E 's|^enabled[[:space:]]*=.*|enabled=true|' "$ini"
+else
+    printf 'enabled=true\n' >> "$ini"
+fi
+    </fix>
+  </Rule>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_resilience_notice"
+        severity="low" selected="true">
+    <title>Ensure resilience notice file exists with managed content</title>
+    <description>Healthy sibling item in the resilience profile; must remain fixed while the failing item rolls back.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: snapshot=etc/oscap-safe/notice.txt
+# @oscap-safe: precheck=test -f etc/oscap-safe/notice.txt &amp;&amp; grep -Fq 'OSCAP-SAFE-NOTICE: resilience profile applied' etc/oscap-safe/notice.txt
+# @oscap-safe: verify=test -f etc/oscap-safe/notice.txt &amp;&amp; grep -Fq 'OSCAP-SAFE-NOTICE: resilience profile applied' etc/oscap-safe/notice.txt
+# @oscap-safe: timeout=30
+set -euo pipefail
+notice="${OSCAP_SAFE_TARGET_ROOT:-.}/etc/oscap-safe/notice.txt"
+mkdir -p "$(dirname "$notice")"
+printf 'OSCAP-SAFE-NOTICE: resilience profile applied\n' &gt; "$notice"
+    </fix>
+  </Rule>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_broken_partial_failure"
+        severity="high" selected="true">
+    <title>Failing item: mutates multiple paths then fails (rollback target)</title>
+    <description>Simulates a partial remediation failure. Two paths are snapshotted by marker and one created path is backed up through the library; the runner must roll all of them back and mark the item failed-rolled-back.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: snapshot=etc/oscap-safe/broken/app.conf
+# @oscap-safe: snapshot=etc/oscap-safe/broken/nested/state.ini
+# @oscap-safe: timeout=30
+set -euo pipefail
+source "${OSCAP_REMEDIATION_LIB:?oscap remediation safety library is unavailable}"
+root="${OSCAP_SAFE_TARGET_ROOT:-.}"
+app="$root/etc/oscap-safe/broken/app.conf"
+state="$root/etc/oscap-safe/broken/nested/state.ini"
+created="$root/etc/oscap-safe/broken/created-by-fix.conf"
+# The created file does not exist yet; the library records a "missing" snapshot
+# so rollback removes it after the failure.
+oscap_safe_backup "$created" || true
+# Mutation 1: rewrite an existing config value.
+sed -i -E 's|^mode=.*|mode=BROKEN|' "$app"
+# Mutation 2: create a new file.
+printf 'this file was created by a failing fix\n' &gt; "$created"
+# Mutation 3: rewrite nested state.
+sed -i -E 's|^level=.*|level=999|' "$state"
+# Simulate the fix failing after partial application.
+echo "rule_broken_partial_failure: simulated failure after partial mutation" &gt;&amp;2
+exit 1
+    </fix>
+  </Rule>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_verify_fail_hook"
+        severity="high" selected="true">
+    <title>Failing item: fix exits 0 but post-check fails; custom rollback hook</title>
+    <description>Covers the verify-failure rollback branch and the optional rollback command hook.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: snapshot=etc/rollback-probe/conf.txt
+# @oscap-safe: verify=grep -q '^key=desired$' etc/rollback-probe/conf.txt
+# @oscap-safe: rollback=printf 'custom-rollback-hook-ran\n' &gt; etc/rollback-probe/hook.log
+# @oscap-safe: timeout=30
+set -euo pipefail
+echo 'key=changed-but-wrong' &gt; "${OSCAP_SAFE_TARGET_ROOT}/etc/rollback-probe/conf.txt"
+exit 0
+    </fix>
+  </Rule>
+
+  <Rule id="xccdf_org.openscap.uid63752_rule_dir_snapshot"
+        severity="high" selected="true">
+    <title>Failing item: directory snapshot restores tree and removes created file</title>
+    <description>Covers recursive snapshot_dir rollback, including a file created inside the snapshotted directory.</description>
+    <fix system="urn:xccdf:fix:script:sh">
+# @oscap-safe: snapshot_dir=etc/dir-probe
+# @oscap-safe: timeout=30
+set -euo pipefail
+probe="${OSCAP_SAFE_TARGET_ROOT:-.}/etc/dir-probe"
+echo 'data-modified' &gt; "$probe/data.txt"
+echo 'new-file' &gt; "$probe/added.txt"
+echo "rule_dir_snapshot: simulated failure after directory mutation" &gt;&amp;2
+exit 1
+    </fix>
+  </Rule>
+
+</Benchmark>

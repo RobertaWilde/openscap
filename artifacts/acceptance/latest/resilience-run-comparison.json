@@ -1,0 +1,67 @@
+{
+  "profile": "resilience",
+  "outcome_run1": [
+    [
+      "xccdf_org.openscap.uid63752_rule_resilience_notice",
+      "compliant",
+      null
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_broken_partial_failure",
+      "failed-rolled-back",
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_verify_fail_hook",
+      "failed-rolled-back",
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_dir_snapshot",
+      "failed-rolled-back",
+      [
+        true,
+        true
+      ]
+    ]
+  ],
+  "outcome_run2": [
+    [
+      "xccdf_org.openscap.uid63752_rule_resilience_notice",
+      "compliant",
+      null
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_broken_partial_failure",
+      "failed-rolled-back",
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_verify_fail_hook",
+      "failed-rolled-back",
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_dir_snapshot",
+      "failed-rolled-back",
+      [
+        true,
+        true
+      ]
+    ]
+  ],
+  "fingerprint_identical": true,
+  "failure_parity_mismatches": []
+}

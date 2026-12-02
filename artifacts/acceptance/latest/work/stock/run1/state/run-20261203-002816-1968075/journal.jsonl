@@ -1,0 +1,5 @@
+{"kind": "run-start", "tool": "oscap-safe-remediate", "version": "1.0.0", "benchmark": "/home/dev/feedback/uid63752/tests/API/XCCDF/unittests/test_remediation_simple.xccdf.xml", "target_root": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/stock-target", "profiles": ["__all_rules__"], "lib": "/home/dev/feedback/uid63752/utils/oscap_remediation_safety_lib.sh", "at": "2026-12-02T16:28:16+00:00"}
+{"kind": "item-start", "profile": "__all_rules__", "rule": "xccdf_moc.elpmaxe.www_rule_1", "at": "2026-12-02T16:28:16+00:00"}
+{"kind": "fix-executed", "rule": "xccdf_moc.elpmaxe.www_rule_1", "rc": 0, "timed_out": false, "output_tail": "", "at": "2026-12-02T16:28:16+00:00"}
+{"kind": "item-end", "profile": "__all_rules__", "rule": "xccdf_moc.elpmaxe.www_rule_1", "status": "fixed", "at": "2026-12-02T16:28:16+00:00"}
+{"kind": "run-end", "summary": {"total": 1, "compliant": 0, "fixed": 1, "failed_rolled_back": 0, "failed": 0, "error": 0}, "report_json": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/stock/run1/report.json", "at": "2026-12-02T16:28:16+00:00"}

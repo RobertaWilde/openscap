@@ -1,0 +1,14 @@
+{"kind": "run-start", "tool": "oscap-safe-remediate", "version": "1.0.0", "benchmark": "/home/dev/feedback/uid63752/tests/remediation_safety/fixtures/benchmark.xml", "target_root": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target", "profiles": ["xccdf_org.openscap.uid63752_profile_base"], "lib": "/home/dev/feedback/uid63752/utils/oscap_remediation_safety_lib.sh", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-start", "profile": "xccdf_org.openscap.uid63752_profile_base", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "precheck", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "rc": 1, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "snapshot", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "path": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target/etc/oscap-safe/sysctl.conf", "snapshot_kind": "file", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "fix-executed", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "rc": 0, "timed_out": false, "output_tail": "", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "verify", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "rc": 0, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-end", "profile": "xccdf_org.openscap.uid63752_profile_base", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "status": "fixed", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-start", "profile": "xccdf_org.openscap.uid63752_profile_base", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "precheck", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "rc": 1, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "snapshot", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "path": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target/etc/oscap-safe/sshd_config", "snapshot_kind": "file", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "fix-executed", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "rc": 0, "timed_out": false, "output_tail": "", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "verify", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "rc": 0, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-end", "profile": "xccdf_org.openscap.uid63752_profile_base", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "status": "fixed", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "run-end", "summary": {"total": 2, "compliant": 0, "fixed": 2, "failed_rolled_back": 0, "failed": 0, "error": 0}, "report_json": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/report.json", "at": "2026-12-02T16:28:15+00:00"}

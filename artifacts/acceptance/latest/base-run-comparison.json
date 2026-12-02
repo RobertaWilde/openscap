@@ -1,0 +1,29 @@
+{
+  "profile": "base",
+  "outcome_run1": [
+    [
+      "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward",
+      "compliant",
+      null
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_sshd_permit_root",
+      "compliant",
+      null
+    ]
+  ],
+  "outcome_run2": [
+    [
+      "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward",
+      "compliant",
+      null
+    ],
+    [
+      "xccdf_org.openscap.uid63752_rule_sshd_permit_root",
+      "compliant",
+      null
+    ]
+  ],
+  "fingerprint_identical": true,
+  "failure_parity_mismatches": []
+}

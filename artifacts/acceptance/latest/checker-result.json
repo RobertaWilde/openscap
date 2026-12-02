@@ -1,0 +1,550 @@
+{
+  "passed": 136,
+  "failed": 0,
+  "checks": [
+    {
+      "ok": true,
+      "label": "profile listing artifact exists"
+    },
+    {
+      "ok": true,
+      "label": "--list-profiles contains base profile"
+    },
+    {
+      "ok": true,
+      "label": "--list-profiles contains hardened profile"
+    },
+    {
+      "ok": true,
+      "label": "--list-profiles contains resilience profile"
+    },
+    {
+      "ok": true,
+      "label": "base run1: runner artifacts present"
+    },
+    {
+      "ok": true,
+      "label": "base run1: exit code 0 == expected 0"
+    },
+    {
+      "ok": true,
+      "label": "base run1: report targets the requested profile"
+    },
+    {
+      "ok": true,
+      "label": "base run1: selected rule order matches profile definition"
+    },
+    {
+      "ok": true,
+      "label": "base run1: tree fingerprint captured"
+    },
+    {
+      "ok": true,
+      "label": "base run1: text report generated"
+    },
+    {
+      "ok": true,
+      "label": "base run1: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward fixed"
+    },
+    {
+      "ok": true,
+      "label": "base run1: xccdf_org.openscap.uid63752_rule_sshd_permit_root fixed"
+    },
+    {
+      "ok": true,
+      "label": "base run1: XCCDF result is well-formed XML"
+    },
+    {
+      "ok": true,
+      "label": "base run1: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> fixed"
+    },
+    {
+      "ok": true,
+      "label": "base run1: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> fixed"
+    },
+    {
+      "ok": true,
+      "label": "base run2: runner artifacts present"
+    },
+    {
+      "ok": true,
+      "label": "base run2: exit code 0 == expected 0"
+    },
+    {
+      "ok": true,
+      "label": "base run2: report targets the requested profile"
+    },
+    {
+      "ok": true,
+      "label": "base run2: selected rule order matches profile definition"
+    },
+    {
+      "ok": true,
+      "label": "base run2: tree fingerprint captured"
+    },
+    {
+      "ok": true,
+      "label": "base run2: text report generated"
+    },
+    {
+      "ok": true,
+      "label": "base run2: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward skipped by pre-execution check (idempotent)"
+    },
+    {
+      "ok": true,
+      "label": "base run2: xccdf_org.openscap.uid63752_rule_sshd_permit_root skipped by pre-execution check (idempotent)"
+    },
+    {
+      "ok": true,
+      "label": "base run2: XCCDF result is well-formed XML"
+    },
+    {
+      "ok": true,
+      "label": "base run2: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> pass"
+    },
+    {
+      "ok": true,
+      "label": "base run2: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> pass"
+    },
+    {
+      "ok": true,
+      "label": "base: two consecutive runs converge to identical per-rule compliance outcomes"
+    },
+    {
+      "ok": true,
+      "label": "base: failed/rolled-back items behave identically on both runs"
+    },
+    {
+      "ok": true,
+      "label": "base: target filesystem fingerprint identical after run1 and run2 (no breakage)"
+    },
+    {
+      "ok": true,
+      "label": "base target: ip_forward set to 1 exactly"
+    },
+    {
+      "ok": true,
+      "label": "base target: PermitRootLogin replaced with no"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: runner artifacts present"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: exit code 0 == expected 0"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: report targets the requested profile"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: selected rule order matches profile definition"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: tree fingerprint captured"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: text report generated"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: xccdf_org.openscap.uid63752_rule_sshd_permit_root fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: xccdf_org.openscap.uid63752_rule_motd_banner fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: xccdf_org.openscap.uid63752_rule_feature_ini_lib fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: XCCDF result is well-formed XML"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_motd_banner -> fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run1: XCCDF xccdf_org.openscap.uid63752_rule_feature_ini_lib -> fixed"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: runner artifacts present"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: exit code 0 == expected 0"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: report targets the requested profile"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: selected rule order matches profile definition"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: tree fingerprint captured"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: text report generated"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward skipped by pre-execution check (idempotent)"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: xccdf_org.openscap.uid63752_rule_sshd_permit_root skipped by pre-execution check (idempotent)"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: xccdf_org.openscap.uid63752_rule_motd_banner skipped by pre-execution check (idempotent)"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: xccdf_org.openscap.uid63752_rule_feature_ini_lib skipped by pre-execution check (idempotent)"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: XCCDF result is well-formed XML"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_sysctl_ip_forward -> pass"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_sshd_permit_root -> pass"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_motd_banner -> pass"
+    },
+    {
+      "ok": true,
+      "label": "hardened run2: XCCDF xccdf_org.openscap.uid63752_rule_feature_ini_lib -> pass"
+    },
+    {
+      "ok": true,
+      "label": "hardened: two consecutive runs converge to identical per-rule compliance outcomes"
+    },
+    {
+      "ok": true,
+      "label": "hardened: failed/rolled-back items behave identically on both runs"
+    },
+    {
+      "ok": true,
+      "label": "hardened: target filesystem fingerprint identical after run1 and run2 (no breakage)"
+    },
+    {
+      "ok": true,
+      "label": "hardened target: ip_forward set to 1 exactly"
+    },
+    {
+      "ok": true,
+      "label": "hardened target: PermitRootLogin replaced with no"
+    },
+    {
+      "ok": true,
+      "label": "hardened target: MOTD banner present exactly once"
+    },
+    {
+      "ok": true,
+      "label": "hardened target: feature.ini enabled=true"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: runner artifacts present"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: exit code 2 == expected 2"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: report targets the requested profile"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: selected rule order matches profile definition"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: tree fingerprint captured"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: text report generated"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: healthy sibling item still fixed independently"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: broken item present in report"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: failing item marked failed-rolled-back"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: rollback performed and verified"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: all three mutated paths restored/removed"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: text report marks the failed item with FAIL-RB"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: runner snapshot manifest records pre-fix state"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: library backup manifest covers the created path"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: journal records verified rollback event"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: verify-failure branch + custom hook rolled back and marked"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: directory snapshot branch rolled back and marked"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: custom rollback hook executed successfully"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: XCCDF result is well-formed XML"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_resilience_notice -> fixed"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_broken_partial_failure -> error"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_verify_fail_hook -> error"
+    },
+    {
+      "ok": true,
+      "label": "resilience run1: XCCDF xccdf_org.openscap.uid63752_rule_dir_snapshot -> error"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: runner artifacts present"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: exit code 2 == expected 2"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: report targets the requested profile"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: selected rule order matches profile definition"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: tree fingerprint captured"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: text report generated"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: healthy sibling skipped on repeat"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: broken item present in report"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: failing item marked failed-rolled-back"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: rollback performed and verified"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: all three mutated paths restored/removed"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: text report marks the failed item with FAIL-RB"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: runner snapshot manifest records pre-fix state"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: library backup manifest covers the created path"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: journal records verified rollback event"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: verify-failure branch + custom hook rolled back and marked"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: directory snapshot branch rolled back and marked"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: custom rollback hook executed successfully"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: XCCDF result is well-formed XML"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_resilience_notice -> pass"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_broken_partial_failure -> error"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_verify_fail_hook -> error"
+    },
+    {
+      "ok": true,
+      "label": "resilience run2: XCCDF xccdf_org.openscap.uid63752_rule_dir_snapshot -> error"
+    },
+    {
+      "ok": true,
+      "label": "resilience: two consecutive runs converge to identical per-rule compliance outcomes"
+    },
+    {
+      "ok": true,
+      "label": "resilience: failed/rolled-back items behave identically on both runs"
+    },
+    {
+      "ok": true,
+      "label": "resilience: target filesystem fingerprint identical after run1 and run2 (no breakage)"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: app.conf restored to pristine content"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: app.conf mode restored"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: nested/state.ini restored to pristine content"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: nested/state.ini mode restored"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: file created by failing fix was removed by rollback"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: entire broken/ subtree fingerprint equals pristine"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: healthy sibling notice remains applied"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: verify-failure item config restored to pristine"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: custom rollback hook left its deterministic marker"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: directory-snapshot data.txt restored"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: file created inside snapshotted directory removed"
+    },
+    {
+      "ok": true,
+      "label": "resilience target: dir-probe subtree fingerprint equals pristine"
+    },
+    {
+      "ok": true,
+      "label": "naive script run1 appends exactly one line (count=1)"
+    },
+    {
+      "ok": true,
+      "label": "naive script run2 duplicates the line (count=2) -- reproduces the reported bug class"
+    },
+    {
+      "ok": true,
+      "label": "naive control log shows repeated mutation without a safety layer"
+    },
+    {
+      "ok": true,
+      "label": "stock fixture run artifacts present"
+    },
+    {
+      "ok": true,
+      "label": "stock XCCDF fixture rule executed and fixed via --all-rules"
+    },
+    {
+      "ok": true,
+      "label": "stock fixture fix created test_file in target root"
+    },
+    {
+      "ok": true,
+      "label": "stock fixture fix chmod a-x took effect in target root"
+    }
+  ]
+}

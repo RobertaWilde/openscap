@@ -1,0 +1,157 @@
+=== oscap-safe-remediate acceptance ===
+repo root : /home/dev/feedback/uid63752
+tool      : /home/dev/feedback/uid63752/utils/oscap-safe-remediate
+work dir  : /home/dev/feedback/uid63752/tests/remediation_safety/.work
+log       : /home/dev/feedback/uid63752/artifacts/acceptance/acceptance-20261203-002153.log
+preflight: syntax checks OK
+
+--- profile listing (compatibility with standard XCCDF profiles) ---
+xccdf_org.openscap.uid63752_profile_base	Acceptance Base Profile	2 rules
+xccdf_org.openscap.uid63752_profile_hardened	Acceptance Hardened Profile (extends base)	4 rules
+xccdf_org.openscap.uid63752_profile_resilience	Acceptance Resilience Profile (contains a failing item)	2 rules
+
+--- negative control: raw non-idempotent script, two runs ---
+naive marker counts: run1=1 run2=2
+
+=== profile base (xccdf_org.openscap.uid63752_profile_base) ===
+--- base run 1 ---
+tool exit code: 0 (expected 0)
+             title : Ensure net.ipv4.ip_forward is enabled
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FIXED]    xccdf_org.openscap.uid63752_rule_sshd_permit_root
+             title : Ensure SSH permits no root login
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+
+Summary: {"total": 2, "compliant": 0, "fixed": 2, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/result.xml
+fingerprint: 6 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/tree.fingerprint
+--- base run 2 ---
+tool exit code: 0 (expected 0)
+             title : Ensure net.ipv4.ip_forward is enabled
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+  [SKIP-OK]  xccdf_org.openscap.uid63752_rule_sshd_permit_root
+             title : Ensure SSH permits no root login
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+
+Summary: {"total": 2, "compliant": 2, "fixed": 0, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run2/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run2/result.xml
+fingerprint: 6 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run2/tree.fingerprint
+
+=== profile hardened (xccdf_org.openscap.uid63752_profile_hardened) ===
+--- hardened run 1 ---
+tool exit code: 0 (expected 0)
+             title : Ensure managed MOTD banner is present
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FIXED]    xccdf_org.openscap.uid63752_rule_feature_ini_lib
+             title : Ensure feature.ini enabled flag is true (uses safety library backup)
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+
+Summary: {"total": 4, "compliant": 0, "fixed": 4, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run1/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run1/result.xml
+fingerprint: 6 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run1/tree.fingerprint
+--- hardened run 2 ---
+tool exit code: 0 (expected 0)
+             title : Ensure managed MOTD banner is present
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+  [SKIP-OK]  xccdf_org.openscap.uid63752_rule_feature_ini_lib
+             title : Ensure feature.ini enabled flag is true (uses safety library backup)
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+
+Summary: {"total": 4, "compliant": 4, "fixed": 0, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run2/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run2/result.xml
+fingerprint: 6 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run2/tree.fingerprint
+
+=== profile resilience (xccdf_org.openscap.uid63752_profile_resilience) ===
+--- resilience run 1 ---
+tool exit code: 2 (expected 2)
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FAIL-RB]  xccdf_org.openscap.uid63752_rule_broken_partial_failure
+             title : Failing item: mutates multiple paths then fails (rollback target)
+             action: executed-then-rolled-back
+             reason: fix exited with code 1
+             rollback: performed=True verified=True restored=3 paths
+
+Summary: {"total": 2, "compliant": 0, "fixed": 1, "failed_rolled_back": 1, "failed": 0, "error": 0}
+RESULT: PARTIAL - one or more items failed and were rolled back and marked.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/result.xml
+fingerprint: 7 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run1/tree.fingerprint
+--- resilience run 2 ---
+tool exit code: 2 (expected 2)
+             action: skipped-precheck
+             reason: pre-execution check passed; already compliant
+  [FAIL-RB]  xccdf_org.openscap.uid63752_rule_broken_partial_failure
+             title : Failing item: mutates multiple paths then fails (rollback target)
+             action: executed-then-rolled-back
+             reason: fix exited with code 1
+             rollback: performed=True verified=True restored=3 paths
+
+Summary: {"total": 2, "compliant": 1, "fixed": 0, "failed_rolled_back": 1, "failed": 0, "error": 0}
+RESULT: PARTIAL - one or more items failed and were rolled back and marked.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run2/report.json
+XCCDF result: /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run2/result.xml
+fingerprint: 7 entries from /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/target -> /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/run2/tree.fingerprint
+
+--- compatibility smoke: stock test_remediation_simple.xccdf.xml ---
+Profile: __all_rules__  (All rules (no profile))
+  counts: {"compliant": 0, "fixed": 1, "failed-rolled-back": 0, "failed": 0, "error": 0}
+  [FIXED]    xccdf_moc.elpmaxe.www_rule_1
+             title : Ensure that file exists and it is not executable
+             action: executed
+             reason: fix executed and post-check passed
+
+Summary: {"total": 1, "compliant": 0, "fixed": 1, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.
+JSON report: /home/dev/feedback/uid63752/tests/remediation_safety/.work/stock/run1/report.json
+
+--- acceptance assertions ---
+PASS: profile listing artifact exists
+PASS: --list-profiles contains base profile
+PASS: --list-profiles contains hardened profile
+PASS: --list-profiles contains resilience profile
+
+=== Profile base: xccdf_org.openscap.uid63752_profile_base ===
+PASS: base run1: runner artifacts present
+PASS: base run1: exit code 0 == expected 0
+PASS: base run1: report targets the requested profile
+PASS: base run1: selected rule order matches profile definition
+PASS: base run1: tree fingerprint captured
+PASS: base run1: text report generated
+PASS: base run1: xccdf_org.openscap.uid63752_rule_sysctl_ip_forward fixed
+PASS: base run1: xccdf_org.openscap.uid63752_rule_sshd_permit_root fixed
+Traceback (most recent call last):
+  File "/home/dev/feedback/uid63752/tests/remediation_safety/check_acceptance.py", line 377, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/dev/feedback/uid63752/tests/remediation_safety/check_acceptance.py", line 371, in main
+    return Checker(Path(args.work), Path(args.evidence_dir) if args.evidence_dir else None).run()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/dev/feedback/uid63752/tests/remediation_safety/check_acceptance.py", line 132, in run
+    self._check_profile(profile, pdir, pristine)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/feedback/uid63752/tests/remediation_safety/check_acceptance.py", line 174, in _check_profile
+    self._xccdf_expectations(profile, run, report),
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/feedback/uid63752/tests/remediation_safety/check_acceptance.py", line 258, in _xccdf_expectations
+    if item["status"] == STATUS_FIXED:
+                         ^^^^^^^^^^^^
+NameError: name 'STATUS_FIXED' is not defined
+
+ACCEPTANCE_RESULT: FAIL (checker exit 1)

@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<TestResult xmlns="http://checklists.nist.gov/xccdf/1.2" id="xccdf_org.openscap.oscap_safe_remediate_result_20261203-002815-1967954" start-time="2026-12-02T16:28:15+00:00" end-time="2026-12-02T16:28:15+00:00">
+  <benchmark href="/home/dev/feedback/uid63752/tests/remediation_safety/fixtures/benchmark.xml" id="xccdf_benchmark_ref" />
+  <profile idref="xccdf_org.openscap.uid63752_profile_base" />
+  <rule-result idref="xccdf_org.openscap.uid63752_rule_sysctl_ip_forward" time="2026-12-02T16:28:15+00:00" severity="medium">
+    <result>pass</result>
+    <message severity="info">compliant: pre-execution check passed; already compliant</message>
+  </rule-result>
+  <rule-result idref="xccdf_org.openscap.uid63752_rule_sshd_permit_root" time="2026-12-02T16:28:15+00:00" severity="medium">
+    <result>pass</result>
+    <message severity="info">compliant: pre-execution check passed; already compliant</message>
+  </rule-result>
+  <score system="urn:xccdf:score:stem" maximum="100">100.000000</score>
+</TestResult>

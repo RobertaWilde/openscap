@@ -1,0 +1,28 @@
+oscap-safe-remediate 1.0.0 remediation report
+run id      : 20261203-002815-1967965
+benchmark   : /home/dev/feedback/uid63752/tests/remediation_safety/fixtures/benchmark.xml
+target root : /home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/target
+started     : 2026-12-02T16:28:15+00:00
+finished    : 2026-12-02T16:28:15+00:00
+
+Profile: xccdf_org.openscap.uid63752_profile_hardened  (Acceptance Hardened Profile (extends base))
+  counts: {"compliant": 0, "fixed": 4, "failed-rolled-back": 0, "failed": 0, "error": 0}
+  [FIXED]    xccdf_org.openscap.uid63752_rule_sysctl_ip_forward
+             title : Ensure net.ipv4.ip_forward is enabled
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FIXED]    xccdf_org.openscap.uid63752_rule_sshd_permit_root
+             title : Ensure SSH permits no root login
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FIXED]    xccdf_org.openscap.uid63752_rule_motd_banner
+             title : Ensure managed MOTD banner is present
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+  [FIXED]    xccdf_org.openscap.uid63752_rule_feature_ini_lib
+             title : Ensure feature.ini enabled flag is true (uses safety library backup)
+             action: executed
+             reason: fix executed and post-check passed (verify rc=0 timed_out=False)
+
+Summary: {"total": 4, "compliant": 0, "fixed": 4, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.

@@ -1,0 +1,8 @@
+{
+  "fixtures_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/fixtures",
+  "profiles": [
+    {"short": "base", "profile_id": "xccdf_org.openscap.uid63752_profile_base", "expected_rc": [0, 0], "expect_failure": false, "expected_rules": ["xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "xccdf_org.openscap.uid63752_rule_sshd_permit_root"]},
+    {"short": "hardened", "profile_id": "xccdf_org.openscap.uid63752_profile_hardened", "expected_rc": [0, 0], "expect_failure": false, "expected_rules": ["xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "xccdf_org.openscap.uid63752_rule_motd_banner", "xccdf_org.openscap.uid63752_rule_feature_ini_lib"]},
+    {"short": "resilience", "profile_id": "xccdf_org.openscap.uid63752_profile_resilience", "expected_rc": [2, 2], "expect_failure": true, "expected_rules": ["xccdf_org.openscap.uid63752_rule_resilience_notice", "xccdf_org.openscap.uid63752_rule_broken_partial_failure", "xccdf_org.openscap.uid63752_rule_verify_fail_hook", "xccdf_org.openscap.uid63752_rule_dir_snapshot"]}
+  ]
+}

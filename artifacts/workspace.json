@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid63752",
+  "B": "/home/dev/feedback/uid63752",
+  "sha": "c56b52fa2bd80ee3541c9b8c7cd8891e667d4837",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "OpenSCAP",
+    "repo": "openscap",
+    "sha": "c56b52fa2bd80ee3541c9b8c7cd8891e667d4837"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "openscap",
+    "cloneUrl": "https://github.com/RobertaWilde/openscap.git"
+  },
+  "at": "2026-12-02T16:00:31.760Z"
+}

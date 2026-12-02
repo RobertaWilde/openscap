@@ -2,6 +2,17 @@ install(PROGRAMS "oscap-run-sce-script"
 	DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
+# Transactional, idempotent remediation runner with per-item rollback.
+install(PROGRAMS "oscap-safe-remediate"
+	DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(FILES "oscap_remediation_safety_lib.sh"
+	DESTINATION "${CMAKE_INSTALL_DATADIR}/openscap/remediation"
+)
+install(FILES "oscap-safe-remediate.8"
+	DESTINATION "${CMAKE_INSTALL_MANDIR}/man8"
+)
+
 if(ENABLE_OSCAP_UTIL)
 	file(GLOB UTILS_SOURCES "*.c")
 	if(HAVE_GETOPT_H)

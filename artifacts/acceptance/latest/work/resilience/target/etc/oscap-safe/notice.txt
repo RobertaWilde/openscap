@@ -1,0 +1,1 @@
+OSCAP-SAFE-NOTICE: resilience profile applied

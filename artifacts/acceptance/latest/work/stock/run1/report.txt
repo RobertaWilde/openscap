@@ -1,0 +1,16 @@
+oscap-safe-remediate 1.0.0 remediation report
+run id      : 20261203-002816-1968075
+benchmark   : /home/dev/feedback/uid63752/tests/API/XCCDF/unittests/test_remediation_simple.xccdf.xml
+target root : /home/dev/feedback/uid63752/tests/remediation_safety/.work/stock-target
+started     : 2026-12-02T16:28:16+00:00
+finished    : 2026-12-02T16:28:16+00:00
+
+Profile: __all_rules__  (All rules (no profile))
+  counts: {"compliant": 0, "fixed": 1, "failed-rolled-back": 0, "failed": 0, "error": 0}
+  [FIXED]    xccdf_moc.elpmaxe.www_rule_1
+             title : Ensure that file exists and it is not executable
+             action: executed
+             reason: fix executed and post-check passed
+
+Summary: {"total": 1, "compliant": 0, "fixed": 1, "failed_rolled_back": 0, "failed": 0, "error": 0}
+RESULT: OK - all items compliant or fixed.

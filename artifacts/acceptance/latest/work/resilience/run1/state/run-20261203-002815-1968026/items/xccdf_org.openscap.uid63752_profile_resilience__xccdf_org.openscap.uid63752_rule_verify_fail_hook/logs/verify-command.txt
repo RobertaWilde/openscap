@@ -1,0 +1,1 @@
+grep -q '^key=desired$' etc/rollback-probe/conf.txt

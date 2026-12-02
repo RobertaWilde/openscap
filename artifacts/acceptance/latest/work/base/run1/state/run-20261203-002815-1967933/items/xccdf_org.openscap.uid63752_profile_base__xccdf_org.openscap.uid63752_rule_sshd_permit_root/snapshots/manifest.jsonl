@@ -1,0 +1,1 @@
+{"seq": 1, "source": "runner", "path": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target/etc/oscap-safe/sshd_config", "raw": "etc/oscap-safe/sshd_config", "kind": "file", "existed": true, "mode": 420, "size": 132, "sha256": "df02519ff833bedf0c8ff6fabcf7490cace8cdda0ae09d79657b7127acf860c3", "backup": "snapshots/store/001_sshd_config"}

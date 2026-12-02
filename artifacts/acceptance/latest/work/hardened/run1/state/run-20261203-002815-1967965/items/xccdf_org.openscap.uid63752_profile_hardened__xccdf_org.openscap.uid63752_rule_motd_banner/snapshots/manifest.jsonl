@@ -1,0 +1,1 @@
+{"seq": 1, "source": "runner", "path": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/target/etc/motd", "raw": "etc/motd", "kind": "file", "existed": true, "mode": 420, "size": 105, "sha256": "058138f41fcd9363bc4c0ebf9d462fb38b825be0240e975917584e9e69d4546c", "backup": "snapshots/store/001_motd"}

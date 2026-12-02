@@ -1,0 +1,120 @@
+.TH OSCAP-SAFE-REMEDIATE 8 "December 2026" "OpenSCAP" "System Administration Tools"
+.SH NAME
+oscap-safe-remediate \- idempotent, transactional OpenSCAP XCCDF remediation runner
+.SH SYNOPSIS
+.B oscap-safe-remediate
+.B --benchmark
+.I BENCHMARK
+(\fB--profile\fR \fIPROFILE\fR | \fB--all-profiles\fR | \fB--all-rules\fR)
+[\fB--target-root\fR \fIDIR\fR] [\fB--state-dir\fR \fIDIR\fR]
+[\fB--report-json\fR \fIFILE\fR] [\fB--report-txt\fR \fIFILE\fR]
+[\fB--results-xccdf\fR \fIFILE\fR] [\fB--timeout\fR \fISECONDS\fR]
+[\fB--lib\fR \fIFILE\fR]
+.PP
+.B oscap-safe-remediate --benchmark \fIBENCHMARK\fR \fB--list-profiles\fR
+.SH DESCRIPTION
+\fBoscap-safe-remediate\fR executes the shell \fB<fix>\fR scripts selected by
+standard XCCDF 1.1/1.2 profiles (including profiles carried in SCAP data
+streams) with stronger safety guarantees than a direct remediation run:
+.IP \(bu 4
+\fBPre-execution check and idempotency.\fR
+A rule whose pre-check command succeeds is reported as
+\fBcompliant\fR/\fBskipped-precheck\fR and its fix script is not executed.
+Running the same profile repeatedly therefore converges on the same state
+instead of re-applying (and potentially corrupting) already fixed
+configuration.
+.IP \(bu 4
+\fBPer-item snapshots and rollback.\fR
+Before each rule's fix runs, every path declared with a
+\fB# @oscap-safe: snapshot=PATH\fR marker is recorded with metadata and a
+checksum. Fix scripts may additionally call
+\fBoscap_safe_backup\fR from \fBoscap_remediation_safety_lib.sh\fR.
+If the fix exits non-zero, times out or fails its verify command, exactly that
+rule's snapshots are restored (including files created by the fix, which are
+removed) and the item is marked \fBfailed-rolled-back\fR in the JSON, text and
+optional XCCDF TestResult reports. Other rules are unaffected.
+.IP \(bu 4
+\fBProfile compatibility.\fR
+The input is an ordinary, unmodified XCCDF benchmark; \fB<Profile>\fR,
+\fB<select>\fR and \fB@extends\fR are understood, and the safety directives are
+plain shell comments that stock \fBoscap xccdf eval --remediate\fR ignores.
+.SH "FIX DIRECTIVES"
+Directives are shell comments inside the \fB<fix>\fR content:
+.TP
+\fB# @oscap-safe: snapshot=\fIPATH\fR
+Snapshot a file or directory (repeatable). Paths are resolved against
+\fB--target-root\fR.
+.TP
+\fB# @oscap-safe: precheck=\fICOMMAND\fR
+Command run before the fix; exit status 0 means the rule is already compliant.
+.TP
+\fB# @oscap-safe: verify=\fICOMMAND\fR
+Command run after the fix; exit status 0 means the fix succeeded.
+.TP
+\fB# @oscap-safe: rollback=\fICOMMAND\fR
+Optional custom rollback hook run after snapshot restoration.
+.TP
+\fB# @oscap-safe: timeout=\fISECONDS\fR
+Per-item timeout override.
+.SH OPTIONS
+.TP
+\fB--benchmark\fR, \fB-b\fR \fIFILE\fR
+XCCDF benchmark or SCAP data stream.
+.TP
+\fB--profile\fR, \fB-p\fR \fIID\fR
+Profile to remediate; repeatable.
+.TP
+\fB--all-profiles\fR
+Remediate every profile found in the benchmark.
+.TP
+\fB--all-rules\fR
+Remediate every rule (for benchmarks without profiles).
+.TP
+\fB--target-root\fR, \fB-r\fR \fIDIR\fR
+Root against which marker paths and child commands are resolved (default:
+\fB/\fR). Use a copy of a target tree for offline or test runs.
+.TP
+\fB--state-dir\fR \fIDIR\fR
+Location for snapshots, journals and per-item logs.
+.TP
+\fB--report-json\fR, \fB--report-txt\fR
+Paths for the structured and human-readable reports.
+.TP
+\fB--results-xccdf\fR \fIFILE\fR
+Write a standard XCCDF 1.2 TestResult XML (statuses pass/fixed/error).
+.TP
+\fB--timeout\fR \fISECONDS\fR
+Default per-item timeout (default 300).
+.TP
+\fB--list-profiles\fR
+List profile ids, titles and selected rule counts.
+.SH "EXIT STATUS"
+.TP
+0
+All selected items are compliant or were fixed and verified.
+.TP
+2
+At least one item failed; items that could be rolled back are marked
+\fBfailed-rolled-back\fR. Inspect the reports for details.
+.TP
+1
+Usage, parsing or fatal setup error.
+.SH EXAMPLES
+Remediate one profile on the live system twice (the second run skips
+already-compliant rules):
+.PP
+.RS
+oscap-safe-remediate -b /usr/share/xml/ssg/ssg-rhel9-ds.xml \\
+    -p xccdf_org.ssgproject.content_profile_standard \\
+    --state-dir /var/lib/oscap-safe-remediate
+.RE
+.PP
+Run the bundled acceptance scenario (three profiles, two runs, rollback
+injection):
+.PP
+.RS
+bash tests/remediation_safety/run_acceptance.sh
+.RE
+.SH SEE ALSO
+.BR oscap (8),
+.BR oscap-remediate-offline (8)

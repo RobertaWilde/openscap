@@ -1,0 +1,48 @@
+{
+  "tool": "oscap-safe-remediate",
+  "version": "1.0.0",
+  "run_id": "20261203-002816-1968075",
+  "started_at": "2026-12-02T16:28:16+00:00",
+  "finished_at": "2026-12-02T16:28:16+00:00",
+  "benchmark": "/home/dev/feedback/uid63752/tests/API/XCCDF/unittests/test_remediation_simple.xccdf.xml",
+  "target_root": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/stock-target",
+  "state_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/stock/run1/state",
+  "lib_path": "/home/dev/feedback/uid63752/utils/oscap_remediation_safety_lib.sh",
+  "profiles": [
+    {
+      "profile_id": "__all_rules__",
+      "title": "All rules (no profile)",
+      "items": [
+        {
+          "profile_id": "__all_rules__",
+          "rule_id": "xccdf_moc.elpmaxe.www_rule_1",
+          "title": "Ensure that file exists and it is not executable",
+          "status": "fixed",
+          "action": "executed",
+          "exit_code": 0,
+          "timed_out": false,
+          "reason": "fix executed and post-check passed",
+          "rollback": null,
+          "duration_ms": 9,
+          "item_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/stock/run1/state/run-20261203-002816-1968075/items/__all_rules____xccdf_moc.elpmaxe.www_rule_1",
+          "log_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/stock/run1/state/run-20261203-002816-1968075/items/__all_rules____xccdf_moc.elpmaxe.www_rule_1/logs"
+        }
+      ],
+      "counts": {
+        "compliant": 0,
+        "fixed": 1,
+        "failed-rolled-back": 0,
+        "failed": 0,
+        "error": 0
+      }
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "compliant": 0,
+    "fixed": 1,
+    "failed_rolled_back": 0,
+    "failed": 0,
+    "error": 0
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "tool": "oscap-safe-remediate",
+  "version": "1.0.0",
+  "run_id": "20261203-002815-1967933",
+  "started_at": "2026-12-02T16:28:15+00:00",
+  "finished_at": "2026-12-02T16:28:15+00:00",
+  "benchmark": "/home/dev/feedback/uid63752/tests/remediation_safety/fixtures/benchmark.xml",
+  "target_root": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/target",
+  "state_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/state",
+  "lib_path": "/home/dev/feedback/uid63752/utils/oscap_remediation_safety_lib.sh",
+  "profiles": [
+    {
+      "profile_id": "xccdf_org.openscap.uid63752_profile_base",
+      "title": "Acceptance Base Profile",
+      "items": [
+        {
+          "profile_id": "xccdf_org.openscap.uid63752_profile_base",
+          "rule_id": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward",
+          "title": "Ensure net.ipv4.ip_forward is enabled",
+          "status": "fixed",
+          "action": "executed",
+          "exit_code": 0,
+          "timed_out": false,
+          "reason": "fix executed and post-check passed (verify rc=0 timed_out=False)",
+          "rollback": null,
+          "duration_ms": 18,
+          "item_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/state/run-20261203-002815-1967933/items/xccdf_org.openscap.uid63752_profile_base__xccdf_org.openscap.uid63752_rule_sysctl_ip_forward",
+          "log_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/state/run-20261203-002815-1967933/items/xccdf_org.openscap.uid63752_profile_base__xccdf_org.openscap.uid63752_rule_sysctl_ip_forward/logs"
+        },
+        {
+          "profile_id": "xccdf_org.openscap.uid63752_profile_base",
+          "rule_id": "xccdf_org.openscap.uid63752_rule_sshd_permit_root",
+          "title": "Ensure SSH permits no root login",
+          "status": "fixed",
+          "action": "executed",
+          "exit_code": 0,
+          "timed_out": false,
+          "reason": "fix executed and post-check passed (verify rc=0 timed_out=False)",
+          "rollback": null,
+          "duration_ms": 16,
+          "item_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/state/run-20261203-002815-1967933/items/xccdf_org.openscap.uid63752_profile_base__xccdf_org.openscap.uid63752_rule_sshd_permit_root",
+          "log_dir": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/base/run1/state/run-20261203-002815-1967933/items/xccdf_org.openscap.uid63752_profile_base__xccdf_org.openscap.uid63752_rule_sshd_permit_root/logs"
+        }
+      ],
+      "counts": {
+        "compliant": 0,
+        "fixed": 2,
+        "failed-rolled-back": 0,
+        "failed": 0,
+        "error": 0
+      }
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "compliant": 0,
+    "fixed": 2,
+    "failed_rolled_back": 0,
+    "failed": 0,
+    "error": 0
+  }
+}

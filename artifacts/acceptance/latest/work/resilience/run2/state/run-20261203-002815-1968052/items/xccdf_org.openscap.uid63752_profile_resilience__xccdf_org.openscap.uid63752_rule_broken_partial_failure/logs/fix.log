@@ -1,0 +1,2 @@
+oscap-safe[INFO]: backup: recorded missing path /home/dev/feedback/uid63752/tests/remediation_safety/.work/resilience/target/etc/oscap-safe/broken/created-by-fix.conf
+rule_broken_partial_failure: simulated failure after partial mutation

@@ -1,0 +1,14 @@
+{"kind": "run-start", "tool": "oscap-safe-remediate", "version": "1.0.0", "benchmark": "/home/dev/feedback/uid63752/tests/remediation_safety/fixtures/benchmark.xml", "target_root": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/target", "profiles": ["xccdf_org.openscap.uid63752_profile_hardened"], "lib": "/home/dev/feedback/uid63752/utils/oscap_remediation_safety_lib.sh", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-start", "profile": "xccdf_org.openscap.uid63752_profile_hardened", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "precheck", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "rc": 0, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-skip", "rule": "xccdf_org.openscap.uid63752_rule_sysctl_ip_forward", "reason": "already-compliant", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-start", "profile": "xccdf_org.openscap.uid63752_profile_hardened", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "precheck", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "rc": 0, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-skip", "rule": "xccdf_org.openscap.uid63752_rule_sshd_permit_root", "reason": "already-compliant", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-start", "profile": "xccdf_org.openscap.uid63752_profile_hardened", "rule": "xccdf_org.openscap.uid63752_rule_motd_banner", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "precheck", "rule": "xccdf_org.openscap.uid63752_rule_motd_banner", "rc": 0, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-skip", "rule": "xccdf_org.openscap.uid63752_rule_motd_banner", "reason": "already-compliant", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-start", "profile": "xccdf_org.openscap.uid63752_profile_hardened", "rule": "xccdf_org.openscap.uid63752_rule_feature_ini_lib", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "precheck", "rule": "xccdf_org.openscap.uid63752_rule_feature_ini_lib", "rc": 0, "timed_out": false, "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "item-skip", "rule": "xccdf_org.openscap.uid63752_rule_feature_ini_lib", "reason": "already-compliant", "at": "2026-12-02T16:28:15+00:00"}
+{"kind": "run-end", "summary": {"total": 4, "compliant": 4, "fixed": 0, "failed_rolled_back": 0, "failed": 0, "error": 0}, "report_json": "/home/dev/feedback/uid63752/tests/remediation_safety/.work/hardened/run2/report.json", "at": "2026-12-02T16:28:15+00:00"}

@@ -1,0 +1,4 @@
+Welcome to the acceptance target.
+This file is intentionally missing the managed OSCAP-SAFE-BANNER line.
+
+OSCAP-SAFE-BANNER: managed by OpenSCAP safe remediation
